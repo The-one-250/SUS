@@ -1,0 +1,390 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#070b1a">
+   <meta name="dive-assistant-endpoint" content="https://orange-space-orbit-5gjj7x44q6r63p755-8080.app.github.dev/api/assistant">
+    <title>DIVE AI</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+          rel="stylesheet">
+</head>
+
+<body>
+
+    <div class="background-glow"></div>
+    <div class="stars"></div>
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <div class="logo">
+            <div class="logo-symbol">D</div>
+        </div>
+
+        <div class="header-controls">
+
+            <div class="online-status">
+                <span class="status-dot"></span>
+                <span id="assistantConnectionStatus" data-state="offline"
+                      data-i18n="statusOffline">AI not connected</span>
+            </div>
+
+            <label class="sr-only" for="languageSelect" data-i18n="languageLabel">Select language</label>
+            <select class="language-button language-select" id="languageSelect"
+                    aria-label="Select language" data-i18n-aria-label="languageLabel">
+                <option value="rw">kinyarwanda</option>
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+                <option value="sw">Kiswahili</option>
+                <option value="ar">العربية</option>
+                <option value="es">Español</option>
+                <option value="pt">Português</option>
+                <option value="ha">Hausa</option>
+                <option value="zh">中文</option>
+                <option value="hi">हिन्दी</option>
+            </select>
+
+            <label class="sr-only" for="themeSelect" data-i18n="themeLabel">Select theme</label>
+            <select class="language-button theme-select" id="themeSelect"
+                    aria-label="Select theme" data-i18n-aria-label="themeLabel">
+                <option value="dark" data-i18n="themeDark">Dark</option>
+                <option value="light" data-i18n="themeLight">Light</option>
+                <option value="midnight" data-i18n="themeMidnight" selected>Midnight</option>
+                <option value="warm" data-i18n="themeWarm">Warm</option>
+                <option value="system" data-i18n="themeSystem">System</option>
+            </select>
+
+            <a class="profile-link" href="profile.html">
+                <i class="button-icon" data-lucide="user-round" aria-hidden="true"></i>
+                <span data-i18n="profileLink">Profile</span>
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- MAIN APPLICATION -->
+
+    <main class="main-container">
+
+        <!-- WELCOME SECTION -->
+
+        <section class="welcome-section">
+
+            <h1>
+                <span class="greeting-prefix" data-i18n="greetingPrefix">Hello,</span>
+                <span id="welcomeName" data-i18n="greetingFallback">there</span>
+            </h1>
+
+            <div class="welcome-subtitle">
+                <span class="line"></span>
+                <p data-i18n="assistantSubtitle">Sustainability Intelligence</p>
+                <span class="line"></span>
+            </div>
+
+            <p class="tagline">
+                <span data-i18n="mission">Artificial intelligence for a more sustainable Earth.</span>
+            </p>
+
+        </section>
+
+
+        <div class="assistant-interface" id="assistantInterface">
+
+        <!-- VOICE INTERFACE -->
+        <section class="voice-interface" id="voiceInterface">
+
+            <div class="voice-visualizer">
+
+                <div class="orbit orbit-one"></div>
+                <div class="orbit orbit-two"></div>
+                <div class="orbit orbit-three"></div>
+
+                <button class="microphone-button icon-button"
+                        id="micButton"
+                        type="button"
+                        aria-label="Activate microphone"
+                        title="Activate microphone"
+                        aria-pressed="false"
+                        data-i18n-aria-label="micLabel"
+                        data-i18n-title="micLabel">
+                    <i class="mic-icon" data-lucide="mic" aria-hidden="true"></i>
+
+                </button>
+
+                <div class="sound-waves">
+                    <span></span><span></span><span></span>
+                    <span></span><span></span><span></span>
+                    <span></span><span></span><span></span>
+                    <span></span><span></span><span></span>
+                </div>
+
+            </div>
+
+
+            <p class="voice-status" id="voiceStatus" aria-live="polite">
+                <span data-i18n="voiceReady">Tap the microphone and speak to DIVE...</span>
+            </p>
+
+            <p class="voice-hint" id="voiceHint">
+                <span data-i18n="voiceHint">Your microphone only listens when you activate it.</span>
+            </p>
+
+            <div class="voice-output-controls" aria-label="Spoken response controls"
+                 data-i18n-aria-label="speechControls">
+                <div class="voice-output-actions">
+                    <button class="text-button voice-control-button" id="speechPauseButton"
+                            type="button" disabled>
+                        <i class="button-icon" data-lucide="pause" aria-hidden="true"></i>
+                        <span data-i18n="speechPause">Pause speech</span>
+                    </button>
+                    <button class="text-button voice-control-button" id="speechReplayButton"
+                            type="button" disabled>
+                        <i class="button-icon" data-lucide="rotate-ccw" aria-hidden="true"></i>
+                        <span data-i18n="speechReplay">Replay response</span>
+                    </button>
+                    <button class="text-button voice-control-button" id="speechMuteButton"
+                            type="button" aria-pressed="false">
+                        <i class="button-icon" data-lucide="volume-x" aria-hidden="true"></i>
+                        <span data-i18n="speechMute">Mute voice</span>
+                    </button>
+                    <button class="text-button voice-control-button hidden" id="speechPlaybackButton"
+                            type="button" data-i18n="speechResume">
+                        <i class="button-icon" data-lucide="play" aria-hidden="true"></i>
+                        <span data-i18n="speechResume">Resume speech</span>
+                    </button>
+                </div>
+                <div class="voice-output-preferences">
+                    <span data-i18n="speechVoice">Voice</span>
+                    <strong>Voxa Live · Marin</strong>
+                    <span>Natural pacing</span>
+                </div>
+                <p class="speech-notice" id="speechNotice" role="status" aria-live="polite"></p>
+            </div>
+
+            <button class="switch-to-chat text-button" id="switchToChat" type="button"
+                    aria-controls="chatInterface">
+                <i class="button-icon" data-lucide="message-circle" aria-hidden="true"></i>
+                <span data-i18n="switchToChat">Switch to Chat</span>
+            </button>
+
+            <div class="camera-controls">
+                <button class="camera-button" id="cameraButton" type="button">
+                    <i class="button-icon" data-lucide="camera" aria-hidden="true"></i>
+                    <span data-i18n="cameraActivate">Activate camera</span>
+                </button>
+                <p data-i18n="cameraPrivacy">Camera stays off until you activate it. Preview is local; a frame is sent only when you choose Analyze or Start Live Vision.</p>
+            </div>
+
+            <section class="camera-preview hidden" id="cameraPreview" aria-live="polite">
+                <div class="camera-preview-heading">
+                    <span class="camera-active-indicator hidden" id="cameraActiveIndicator">
+                        <span class="status-dot"></span> <span data-i18n="cameraActive">Camera active</span>
+                    </span>
+                    <button class="camera-stop-button hidden" id="stopCameraButton" type="button">
+                        <i class="button-icon" data-lucide="camera-off" aria-hidden="true"></i>
+                        <span data-i18n="cameraStop">Stop camera</span>
+                    </button>
+                </div>
+                <video id="cameraVideo" class="hidden" autoplay playsinline muted></video>
+                <button class="camera-analyze-button hidden" id="cameraAnalyzeButton" type="button">
+                    <i class="button-icon" data-lucide="scan-eye" aria-hidden="true"></i>
+                    <span data-i18n="cameraAnalyze">Analyze current frame</span>
+                </button>
+                <button class="camera-analyze-button hidden" id="liveVisionButton"
+                        type="button" aria-pressed="false">
+                    <i class="button-icon" data-lucide="scan-eye" aria-hidden="true"></i>
+                    <span id="liveVisionButtonLabel">Start Live Vision</span>
+                </button>
+                <p class="camera-status hidden" id="liveVisionDisclosure"
+                   data-i18n="liveVisionDisclosure">
+                    Live Vision sends one still image about every 15 seconds while active. It does not send continuous video.
+                </p>
+                <p class="camera-status" id="cameraStatus" data-i18n="cameraOff">Camera is off.</p>
+            </section>
+
+        </section>
+
+
+        <!-- CHAT INTERFACE -->
+
+        <section class="chat-interface" id="chatInterface">
+
+            <div class="chat-heading">
+                <div class="ai-indicator">D</div>
+
+                <div>
+                    <h2 data-i18n="chatTitle">Chat with DIVE</h2>
+                    <p data-i18n="chatSubtitle">Speak or type here; your conversation stays together.</p>
+                </div>
+
+                <button class="research-switch" id="researchSwitch" type="button">
+                    <i class="button-icon" data-lucide="search" aria-hidden="true"></i>
+                    <span data-i18n="researchButton">Research</span>
+                </button>
+                <button class="icon-button clear-conversation-button" id="clearConversationButton"
+                        type="button" aria-label="Clear conversation" title="Clear conversation"
+                        data-i18n-aria-label="clearConversation"
+                        data-i18n-title="clearConversation">
+                    <i class="button-icon" data-lucide="trash-2" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="chat-messages" id="chatMessages"
+                 role="log" aria-live="polite" aria-relevant="additions text">
+
+                <div class="message ai-message">
+                    <span id="chatWelcomeMessage" data-i18n="chatWelcome">Explore climate, clean energy, waste, ecosystems, and practical sustainability solutions. Ask DIVE by voice or text.</span>
+                </div>
+
+            </div>
+
+            <form class="chat-input-area" id="chatForm">
+
+                <label class="attachment-button" for="chatAttachment" aria-label="Choose an image or document"
+                       title="Choose an image or document"
+                       data-i18n-aria-label="attachmentLabel" data-i18n-title="attachmentLabel">
+                    <i class="button-icon" data-lucide="paperclip" aria-hidden="true"></i>
+                </label>
+
+                <input
+                    class="file-input sr-only"
+                    type="file"
+                    id="chatAttachment"
+                    accept="image/*,.pdf,.doc,.docx,.txt,.csv,.xls,.xlsx,.ppt,.pptx"
+                    aria-label="Choose an image or document"
+                >
+
+                <textarea
+                    id="chatInput"
+                    placeholder="Ask DIVE anything..."
+                    data-i18n-placeholder="chatPlaceholder"
+                    autocomplete="off"
+                    rows="1"
+                    required
+                ></textarea>
+
+                <button type="submit" class="icon-button send-button"
+                        aria-label="Send message" title="Send message"
+                        data-i18n-aria-label="sendLabel" data-i18n-title="sendLabel">
+                    <i class="button-icon" data-lucide="send" aria-hidden="true"></i>
+                </button>
+
+            </form>
+
+            <p class="backend-notice" id="backendNotice" aria-live="polite">
+                <span data-i18n="backendUnavailable">Gemini is not connected yet. Your request will not be sent to an AI service.</span>
+            </p>
+
+            <p class="attachment-name hidden" id="attachmentName"></p>
+
+        </section>
+
+        <section class="action-workspace hidden"
+                 id="actionWorkspace"
+                 aria-labelledby="actionTitle"
+                 aria-live="polite">
+            <div class="action-workspace-heading">
+                <div>
+                    <p class="action-view-label">
+                        <span class="icon-slot" id="actionViewIcon" aria-hidden="true">
+                            <i class="button-icon" data-lucide="mic"></i>
+                        </span>
+                        <span id="actionViewLabel">Voice workspace</span>
+                    </p>
+                    <h2 id="actionTitle">DIVE task</h2>
+                </div>
+                <button class="action-workspace-close" id="closeActionWorkspace" type="button"
+                        aria-label="Close task workspace"
+                        data-i18n-aria-label="activityCloseWorkspace">
+                    <i class="button-icon" data-lucide="x" aria-hidden="true"></i>
+                    <span data-i18n="activityCloseWorkspace">Close</span>
+                </button>
+            </div>
+            <div class="action-workspace-content" id="actionContent"></div>
+        </section>
+
+        </div>
+
+
+        <!-- RESEARCH INTERFACE -->
+
+        <section class="research-interface hidden"
+                 id="researchInterface">
+
+            <div class="research-heading">
+                <h2 data-i18n="researchTitle">Research a Sustainability Topic</h2>
+                <p data-i18n="researchSubtitle">Explore environmental evidence and solutions with DIVE.</p>
+            </div>
+
+            <form class="research-search" id="researchForm">
+
+                <input
+                    type="search"
+                    id="researchInput"
+                    placeholder="What would you like to research?"
+                    data-i18n-placeholder="researchPlaceholder"
+                    required
+                >
+
+                <button type="submit">
+                    <i class="button-icon" data-lucide="search" aria-hidden="true"></i>
+                    <span data-i18n="searchButton">Search</span>
+                </button>
+
+            </form>
+
+            <div class="research-results hidden" id="researchResults">
+                <h3 data-i18n="researchResults">Research results</h3>
+                <div id="researchContent"></div>
+            </div>
+
+        </section>
+
+        <button class="interrupt-button hidden" id="interruptButton" type="button">
+            <i class="button-icon" data-lucide="square" aria-hidden="true"></i>
+            <span data-i18n="interruptAction">Stop current task</span>
+        </button>
+
+
+        <!-- RETURN TO VOICE -->
+
+        <button class="back-to-voice hidden"
+                id="backToVoice"
+                type="button"
+                aria-controls="voiceInterface chatInterface"
+                aria-label="Return to Voice Assistant"
+                data-i18n-aria-label="returnVoice">
+            <i class="button-icon" data-lucide="mic" aria-hidden="true"></i>
+            <span data-i18n="returnVoice">← Return to Voice Assistant</span>
+        </button>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer class="footer">
+        <p>Powered by ARTSA GROUP</p>
+        <span>© 2026 DIVE AI</span>
+    </footer>
+
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://unpkg.com/lucide@1.91.0"></script>
+    <script src="voxa-voice.js"></script>
+    <script src="script.js"></script>
+
+</body>
+</html>

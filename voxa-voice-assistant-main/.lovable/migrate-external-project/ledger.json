@@ -1,0 +1,104 @@
+{
+  "source": "SUS-main.zip",
+  "mode": "selective-comparison-not-full-migration",
+  "capabilities": [
+    {
+      "capability": "Voice-first GPT Live conversation",
+      "source": "current repository",
+      "outcome": "preserve",
+      "status": "preserved",
+      "next_action": "Keep the existing relay, heartbeat, delegation and browser media lifecycle."
+    },
+    {
+      "capability": "Text chat with image, PDF and text attachments",
+      "source": "current repository",
+      "outcome": "preserve-and-clarify",
+      "status": "in_progress",
+      "next_action": "Retain supported uploads and reject misleading Office-format selections explicitly."
+    },
+    {
+      "capability": "Grounded research with real source links",
+      "source": "archive backend/src/ai/geminiProvider.js and routes/assistant.js",
+      "outcome": "port-concept-using-current-ai-gateway",
+      "status": "in_progress",
+      "next_action": "Use the existing Responses model's web search tool and returned URL citations only."
+    },
+    {
+      "capability": "Deterministic CSV summaries and charts",
+      "source": "archive backend/src/ai/dataAnalysis.js",
+      "outcome": "port-and-adapt-to-typescript",
+      "status": "in_progress",
+      "next_action": "Compute bounded summaries from actual CSV rows and render chart data in chat."
+    },
+    {
+      "capability": "Task routing and result-specific workspaces",
+      "source": "archive backend/src/ai/orchestrator.js and script.js",
+      "outcome": "selective-port",
+      "status": "in_progress",
+      "next_action": "Route existing chat requests and add source, chart and editable code result panels without replacing the voice-first layout."
+    },
+    {
+      "capability": "Additional Hausa and Hindi language choices",
+      "source": "archive script.js and README.md",
+      "outcome": "integrate",
+      "status": "in_progress",
+      "next_action": "Extend both the selector and existing voice language mapping."
+    },
+    {
+      "capability": "Firebase authentication and profile storage",
+      "source": "archive script.js, backend auth middleware and Firestore rules",
+      "outcome": "do-not-import",
+      "status": "not_integrated",
+      "next_action": "Discuss an account architecture separately; importing Firebase would replace current application boundaries."
+    },
+    {
+      "capability": "Server-enforced per-user consent and rate limits",
+      "source": "archive backend authorization and middleware",
+      "outcome": "defer",
+      "status": "not_integrated",
+      "next_action": "Requires verified user identity and a shared production rate-limit store; client permission flags alone are insufficient."
+    },
+    {
+      "capability": "Camera snapshot analysis",
+      "source": "archive home.html and script.js",
+      "outcome": "defer",
+      "status": "not_integrated",
+      "next_action": "Add only with an explicit permission flow, active indicator, stop control and honest snapshot labeling."
+    },
+    {
+      "capability": "Persistent conversation history and user-controlled memory",
+      "source": "archive roadmap; not implemented in archive",
+      "outcome": "defer",
+      "status": "not_integrated",
+      "next_action": "Requires accounts, consented storage and a separate Lovable Cloud design."
+    },
+    {
+      "capability": "Express and Gemini backend",
+      "source": "archive backend",
+      "outcome": "do-not-import",
+      "status": "not_integrated",
+      "next_action": "Avoid duplicating the existing TanStack server functions and Lovable AI Gateway."
+    },
+    {
+      "capability": "Database records and user exports",
+      "source": "archive inspection manifest",
+      "outcome": "none-available",
+      "status": "not_applicable",
+      "next_action": "No schema or record export is present in the ZIP."
+    },
+    {
+      "capability": "Secrets and credentials",
+      "source": "archive inspection",
+      "outcome": "none-imported",
+      "status": "verified",
+      "next_action": "Only variable names and an example environment file were present; no credentials were copied."
+    },
+    {
+      "capability": "Archive documentation and tests",
+      "source": "archive README.md and backend/test",
+      "outcome": "reuse-guidance-and-port-relevant-tests",
+      "status": "in_progress",
+      "next_action": "Document the current app accurately and run focused tests for every ported rule."
+    }
+  ]
+}
