@@ -1142,7 +1142,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const speechPauseButton = document.getElementById("speechPauseButton");
     const speechReplayButton = document.getElementById("speechReplayButton");
     const speechMuteButton = document.getElementById("speechMuteButton");
-    const speechPlaybackButton = document.getElementById("speechPlaybackButton");
+    const speechVoiceSelect = document.getElementById("speechVoiceSelect");
+    const speechRate = document.getElementById("speechRate");
+    const speechRateValue = document.getElementById("speechRateValue");
     const speechNotice = document.getElementById("speechNotice");
 
     const researchForm = document.getElementById("researchForm");
@@ -1173,7 +1175,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let lastSpokenResult = null;
     let lastSpokenRequestId = null;
     let voiceMuted = false;
-    let speechPlaybackBlocked = false;
+    let preferredVoiceURI = "";
     let conversationId = window.crypto?.randomUUID?.() ||
         `conversation-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     let conversationHistory = [];
@@ -1195,14 +1197,60 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
         voiceMuted = window.localStorage.getItem("diveVoiceMuted") === "true";
+        preferredVoiceURI = window.localStorage.getItem("diveSpeechVoice") || "";
+        const savedRate = Number(window.localStorage.getItem("diveSpeechRate"));
+        if (Number.isFinite(savedRate) && savedRate >= 0.75 && savedRate <= 1.5) {
+            speechRate.value = String(savedRate);
+        }
     } catch (error) {
         console.error("Could not load voice output preferences:", error);
     }
 
+    function getSpeechLanguage() {
+        const locales = {
+            en: "en-US", fr: "fr-FR", ar: "ar-SA", sw: "sw-KE", rw: "rw-RW",
+            es: "es-ES", pt: "pt-BR", ha: "ha-NG", zh: "zh-CN", hi: "hi-IN"
+        };
+        return locales[window.DIVE_LANGUAGE] || "en-US";
+    }
+
+    function populateSpeechVoices() {
+        if (!window.speechSynthesis || !speechVoiceSelect) return;
+        const voices = window.speechSynthesis.getVoices();
+        speechVoiceSelect.replaceChildren();
+
+        const systemOption = document.createElement("option");
+        systemOption.value = "";
+        systemOption.textContent = "System default";
+        speechVoiceSelect.appendChild(systemOption);
+
+        voices
+            .slice()
+            .sort((left, right) => left.name.localeCompare(right.name))
+            .forEach((voice) => {
+                const option = document.createElement("option");
+                option.value = voice.voiceURI;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                speechVoiceSelect.appendChild(option);
+            });
+
+        const languagePrefix = getSpeechLanguage().split("-")[0].toLowerCase();
+        const preferredVoice = voices.find((voice) => voice.voiceURI === preferredVoiceURI);
+        const matchingVoice = voices.find((voice) =>
+            voice.lang.toLowerCase().startsWith(languagePrefix)
+        );
+        const selectedVoice = preferredVoice?.lang.toLowerCase().startsWith(languagePrefix)
+            ? preferredVoice
+            : matchingVoice || preferredVoice;
+        speechVoiceSelect.value = selectedVoice?.voiceURI || "";
+    }
+
     function updateSpeechControls() {
-        const speechAvailable = Boolean(window.DIVEVoxaSpeech);
+        const speechAvailable = Boolean(
+            window.speechSynthesis && typeof SpeechSynthesisUtterance === "function"
+        );
         const speaking = Boolean(activeSpeechRequestId);
-        const paused = Boolean(speechAvailable && window.DIVEVoxaSpeech.isPaused());
+        const paused = Boolean(speechAvailable && window.speechSynthesis.paused);
 
         speechPauseButton.disabled = !speechAvailable || !speaking;
         const pauseIcon = speechPauseButton.querySelector(".button-icon");
@@ -1213,7 +1261,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         speechReplayButton.disabled = !speechAvailable || !lastSpokenText ||
             voiceMuted || !getDivePermissionPreferences().speaker;
-        speechPlaybackButton.classList.toggle("hidden", !speechPlaybackBlocked);
         speechMuteButton.setAttribute("aria-pressed", String(voiceMuted));
         speechMuteButton.classList.toggle("active", voiceMuted);
         const muteIcon = speechMuteButton.querySelector(".button-icon");
@@ -1221,13 +1268,23 @@ document.addEventListener("DOMContentLoaded", () => {
         const muteLabel = diveText(voiceMuted ? "speechUnmute" : "speechMute");
         speechMuteButton.querySelector("span").textContent = muteLabel;
         speechMuteButton.setAttribute("aria-label", muteLabel);
+        if (!speechAvailable) {
+            speechPauseButton.disabled = true;
+            speechReplayButton.disabled = true;
+        }
         renderLucideIcons();
         updateInterruptButton();
     }
 
+    if (window.speechSynthesis?.addEventListener) {
+        window.speechSynthesis.addEventListener("voiceschanged", populateSpeechVoices);
+    } else if (window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = populateSpeechVoices;
+    }
+    populateSpeechVoices();
+    speechRateValue.value = `${Number(speechRate.value).toFixed(2)}×`;
     speechMuteButton.setAttribute("aria-pressed", String(voiceMuted));
     if (voiceMuted) speechMuteButton.classList.add("active");
-    window.DIVEVoxaSpeech?.setMuted(voiceMuted);
     updateSpeechControls();
 
 
@@ -1692,11 +1749,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!permissions.microphone && isListening && recognition) {
             recognition.stop();
         }
-        if (!permissions.speaker && activeSpeechRequestId && window.DIVEVoxaSpeech) {
+        if (!permissions.speaker && activeSpeechRequestId && window.speechSynthesis) {
             const requestId = activeSpeechRequestId;
             activeSpeechRequestId = null;
             voiceInterface.classList.remove("is-speaking");
-            window.DIVEVoxaSpeech.stop();
+            window.speechSynthesis.cancel();
             updateActivity({
                 requestId,
                 phase: "speech_stopped",
@@ -1713,7 +1770,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("pagehide", () => {
         stopLiveVision();
         activeAssistantRequest?.controller.abort();
-        window.DIVEVoxaSpeech?.close();
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
         if (cameraStream) {
             cameraStream.getTracks().forEach((track) => track.stop());
             cameraStream = null;
@@ -2401,11 +2458,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return endpoint.href;
     }
 
-    window.DIVEVoxaSpeech?.configure({
-        getEndpoint: getAssistantEndpoint,
-        getIdToken: getAssistantIdToken
-    });
-
     function getRequestId() {
         return window.crypto?.randomUUID?.() ||
             `request-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -2425,11 +2477,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (activeAssistantRequest) {
             activeAssistantRequest.controller.abort();
         }
-        if (activeSpeechRequestId && window.DIVEVoxaSpeech) {
+        if (activeSpeechRequestId && window.speechSynthesis) {
             const requestId = activeSpeechRequestId;
             activeSpeechRequestId = null;
             voiceInterface.classList.remove("is-speaking");
-            window.DIVEVoxaSpeech.stop();
+            window.speechSynthesis.cancel();
             updateActivity({
                 requestId,
                 phase: "speech_stopped",
@@ -2442,13 +2494,11 @@ document.addEventListener("DOMContentLoaded", () => {
     interruptButton.addEventListener("click", interruptAssistant);
 
     speechPauseButton.addEventListener("click", () => {
-        if (!window.DIVEVoxaSpeech || !activeSpeechRequestId) return;
-        if (window.DIVEVoxaSpeech.isPaused()) {
-            window.DIVEVoxaSpeech.resume().catch((error) => {
-                speechNotice.textContent = error.message || diveText("speechBlocked");
-            });
+        if (!window.speechSynthesis || !activeSpeechRequestId) return;
+        if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
         } else {
-            window.DIVEVoxaSpeech.pause();
+            window.speechSynthesis.pause();
         }
         updateSpeechControls();
     });
@@ -2458,16 +2508,6 @@ document.addEventListener("DOMContentLoaded", () => {
         speakAssistantResponse(lastSpokenRequestId || getRequestId(), lastSpokenText, lastSpokenResult);
     });
 
-    speechPlaybackButton.addEventListener("click", () => {
-        window.DIVEVoxaSpeech?.resume().then(() => {
-            speechPlaybackBlocked = false;
-            speechNotice.textContent = "";
-            updateSpeechControls();
-        }).catch((error) => {
-            speechNotice.textContent = error.message || diveText("speechBlocked");
-        });
-    });
-
     speechMuteButton.addEventListener("click", () => {
         voiceMuted = !voiceMuted;
         try {
@@ -2475,11 +2515,42 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) {
             console.error("Could not save voice mute preference:", error);
         }
-        window.DIVEVoxaSpeech?.setMuted(voiceMuted);
+        if (voiceMuted && activeSpeechRequestId && window.speechSynthesis) {
+            const requestId = activeSpeechRequestId;
+            activeSpeechRequestId = null;
+            window.speechSynthesis.cancel();
+            voiceInterface.classList.remove("is-speaking");
+            updateActivity({
+                requestId,
+                phase: "speech_stopped",
+                message: diveText("speechStopped")
+            });
+        }
         updateSpeechControls();
     });
 
+    speechVoiceSelect.addEventListener("change", () => {
+        preferredVoiceURI = speechVoiceSelect.value;
+        try {
+            window.localStorage.setItem("diveSpeechVoice", preferredVoiceURI);
+        } catch (error) {
+            console.error("Could not save speech voice preference:", error);
+        }
+    });
+
+    speechRate.addEventListener("input", () => {
+        speechRateValue.value = `${Number(speechRate.value).toFixed(2)}×`;
+    });
+    speechRate.addEventListener("change", () => {
+        try {
+            window.localStorage.setItem("diveSpeechRate", speechRate.value);
+        } catch (error) {
+            console.error("Could not save speech speed preference:", error);
+        }
+    });
+
     window.addEventListener("dive:languagechange", () => {
+        populateSpeechVoices();
         updateSpeechControls();
         updateLiveVisionButton();
     });
@@ -2894,7 +2965,7 @@ document.addEventListener("DOMContentLoaded", () => {
             updateSpeechControls();
             return;
         }
-        if (!window.DIVEVoxaSpeech) {
+        if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== "function") {
             speechNotice.textContent = diveText("speechUnavailable");
             updateSpeechControls();
             return;
@@ -2902,55 +2973,73 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (activeSpeechRequestId) {
             activeSpeechRequestId = null;
-            window.DIVEVoxaSpeech.stop();
+            window.speechSynthesis.cancel();
             voiceInterface.classList.remove("is-speaking");
         }
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = getSpeechLanguage();
+        utterance.rate = Number(speechRate.value);
+        const voices = window.speechSynthesis.getVoices();
+        const languagePrefix = utterance.lang.split("-")[0].toLowerCase();
+        const preferredVoice = voices.find((voice) =>
+            voice.voiceURI === speechVoiceSelect.value
+        );
+        const matchingVoice = voices.find((voice) =>
+            voice.lang.toLowerCase().startsWith(languagePrefix)
+        );
+        const selectedVoice = preferredVoice?.lang.toLowerCase().startsWith(languagePrefix)
+            ? preferredVoice
+            : matchingVoice || preferredVoice;
+        if (selectedVoice) utterance.voice = selectedVoice;
         activeSpeechRequestId = requestId;
-        speechPlaybackBlocked = false;
         speechNotice.textContent = "";
-        const handleSpeechError = (error) => {
+        utterance.onstart = () => {
+            if (activeSpeechRequestId !== requestId) return;
+            voiceInterface.classList.add("is-speaking");
+            updateActivity({
+                requestId,
+                phase: "speaking",
+                message: diveText("activitySpeaking")
+            });
+            updateSpeechControls();
+        };
+        utterance.onend = () => {
             if (activeSpeechRequestId !== requestId) return;
             activeSpeechRequestId = null;
             voiceInterface.classList.remove("is-speaking");
             updateActivity({
                 requestId,
-                phase: "speech_stopped",
-                message: error.message || diveText("speechUnavailable")
+                phase: "completed",
+                message: diveText("activityCompleted"),
+                result: result || { text }
             });
-            speechNotice.textContent = error.message || diveText("speechUnavailable");
             updateSpeechControls();
         };
-        window.DIVEVoxaSpeech.speak(text, {
-            onStart() {
-                if (activeSpeechRequestId !== requestId) return;
-                speechPlaybackBlocked = false;
-                voiceInterface.classList.add("is-speaking");
-                updateActivity({
-                    requestId,
-                    phase: "speaking",
-                    message: diveText("activitySpeaking")
-                });
-                updateSpeechControls();
-            },
-            onEnd() {
-                if (activeSpeechRequestId !== requestId) return;
-                activeSpeechRequestId = null;
-                voiceInterface.classList.remove("is-speaking");
-                updateActivity({
-                    requestId,
-                    phase: "completed",
-                    message: diveText("activityCompleted"),
-                    result: result || { text }
-                });
-                updateSpeechControls();
-            },
-            onPlaybackBlocked() {
-                speechPlaybackBlocked = true;
+        utterance.onerror = (event) => {
+            if (activeSpeechRequestId !== requestId) return;
+            activeSpeechRequestId = null;
+            voiceInterface.classList.remove("is-speaking");
+            if (event.error === "not-allowed") {
                 speechNotice.textContent = diveText("speechBlocked");
-                updateSpeechControls();
-            },
-            onError: handleSpeechError
-        }).catch(handleSpeechError);
+            } else {
+                speechNotice.textContent = diveText("speechUnavailable");
+            }
+            updateActivity({
+                requestId,
+                phase: "speech_stopped",
+                message: `${diveText("assistantError", { error: event.error })}`
+            });
+            updateSpeechControls();
+        };
+        try {
+            window.speechSynthesis.speak(utterance);
+        } catch (error) {
+            activeSpeechRequestId = null;
+            console.error("Could not start spoken response:", error);
+            speechNotice.textContent = diveText("speechUnavailable");
+        }
+        utterance.onpause = updateSpeechControls;
+        utterance.onresume = updateSpeechControls;
         updateSpeechControls();
     }
 

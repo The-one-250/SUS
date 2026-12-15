@@ -2,16 +2,13 @@ import { randomUUID } from "node:crypto";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { authorizeCapability as defaultAuthorizeCapability } from "./authorization/capabilities.js";
 import { AppError, errorHandler, notFoundHandler } from "./errors.js";
 import { createAssistantRouter } from "./routes/assistant.js";
-import { createVoiceRouter } from "./routes/voice.js";
-import { createLiveSpeechService } from "./voice/liveSpeech.js";
 
 export function createApp({
     config,
     verifyIdToken,
-    authorizeCapability = defaultAuthorizeCapability,
+    authorizeCapability,
     assistantProvider
 } = {}) {
     if (!config || !Array.isArray(config.frontendOrigins)) {
@@ -19,11 +16,6 @@ export function createApp({
     }
 
     const app = express();
-    const liveSpeechService = createLiveSpeechService({
-        apiKey: config.lovableApiKey,
-        allowedOrigins: config.frontendOrigins
-    });
-    app.locals.liveSpeechService = liveSpeechService;
     app.disable("x-powered-by");
     app.set("trust proxy", false);
     app.use((req, res, next) => {
@@ -53,12 +45,6 @@ export function createApp({
         verifyIdToken,
         authorizeCapability,
         assistantProvider
-    }));
-    app.use("/api/voice", createVoiceRouter({
-        config,
-        verifyIdToken,
-        authorizeCapability,
-        liveSpeechService
     }));
     app.use(notFoundHandler);
     app.use(errorHandler);

@@ -83,7 +83,6 @@ export function loadConfig(env = process.env) {
         geminiApiKey: env.GEMINI_API_KEY?.trim() || undefined,
         geminiModel,
         geminiTimeoutMs: readInteger(env, "GEMINI_TIMEOUT_MS", 90_000, 5_000, 180_000),
-        lovableApiKey: env.LOVABLE_API_KEY?.trim() || undefined,
         enabledAiCapabilities: readEnabledCapabilities(env.ENABLED_AI_CAPABILITIES),
         assistantRateLimitWindowMs: readInteger(
             env, "ASSISTANT_RATE_LIMIT_WINDOW_MS", 60_000, 1_000, 86_400_000

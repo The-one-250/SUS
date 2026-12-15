@@ -623,13 +623,28 @@ body {
 
 .voice-output-preferences {
     display: grid;
-    grid-template-columns: auto auto auto;
-    justify-content: center;
+    grid-template-columns: auto minmax(120px, 1fr) auto minmax(100px, 1fr) auto;
     align-items: center;
     gap: 8px 12px;
     width: 100%;
     color: var(--muted);
     font-size: 12px;
+}
+
+.voice-output-preferences select,
+.voice-output-preferences input {
+    min-width: 0;
+    accent-color: var(--gold);
+}
+
+.voice-output-preferences select {
+    max-width: 240px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 1px solid var(--gold-dark);
+    border-radius: 10px;
+    background: var(--background);
+    color: var(--text);
 }
 
 .speech-notice {
@@ -1390,10 +1405,9 @@ body {
 }
 
 .google-mark {
-    width: 22px;
-    height: 22px;
-    flex: 0 0 22px;
-    object-fit: contain;
+    font-size: 20px;
+    font-weight: 700;
+    color: #4285f4;
 }
 
 .google-sign-in:hover {
@@ -2875,8 +2889,19 @@ html[data-chat-position="left"] .assistant-interface {
     }
 
     .voice-output-preferences {
-        grid-template-columns: auto auto auto;
-        font-size: 11px;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .voice-output-preferences label[for="speechRate"] {
+        grid-column: 1;
+    }
+
+    .voice-output-preferences #speechRate {
+        grid-column: 2;
+    }
+
+    .voice-output-preferences #speechRateValue {
+        grid-column: 3;
     }
 
     html[data-panel-position="fixed"] .assistant-interface .chat-interface {

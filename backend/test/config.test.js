@@ -7,21 +7,11 @@ test("backend resource limits have bounded defaults", () => {
 
     assert.deepEqual(config.enabledAiCapabilities, []);
     assert.equal(config.geminiModel, "gemini-3.5-flash-lite");
-    assert.equal(config.lovableApiKey, undefined);
     assert.equal(config.assistantRateLimitWindowMs, 60_000);
     assert.equal(config.assistantRateLimitMax, 20);
     assert.equal(config.requestBodyLimitBytes, 512 * 1024);
     assert.equal(config.assistantMaxFileSizeBytes, 5 * 1024 * 1024);
     assert.equal(config.assistantUploadConcurrency, 2);
-});
-
-test("Voxa provider credentials are read from the backend environment", () => {
-    const config = loadConfig({
-        FRONTEND_ORIGINS: "https://dive.example",
-        LOVABLE_API_KEY: "server-only-key"
-    });
-
-    assert.equal(config.lovableApiKey, "server-only-key");
 });
 
 test("server capability policy accepts only known, explicit capabilities", () => {

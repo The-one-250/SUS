@@ -73,14 +73,12 @@ annotations, and follow-up suggestions. Content is rendered as text and safe
 links, not injected HTML.
 
 Only send activity updates when those operations are actually happening. The
-assistant endpoint streams Gemini text and grounded search sources as NDJSON;
-these events select matching workspaces while preserving the shared chat.
-Completed responses are spoken by Voxa's `openai/gpt-live-1.1` voice service
-using its `marin` voice, with the provider key held on the backend. Gemini
-remains DIVE's single task-answering AI; Voxa generates audio only. Microphone
-recognition remains browser-provided and starts only after the user activates
-the microphone. Audio playback can be muted, paused, replayed, or resumed after
-a browser autoplay block.
+assistant endpoint now streams real Gemini text and grounded search sources as
+NDJSON; these events select matching workspaces while preserving the shared
+chat. The browser's speech synthesis reads completed responses aloud by
+default, independently from microphone permission. Voice selection and rate
+are device-local preferences. Speech recognition and speech synthesis support
+varies by browser and installed language voices.
 
 ## Backend assistant foundation
 
@@ -119,12 +117,12 @@ To run it in Codespaces:
    `http://localhost:5500`; use the Codespaces forwarded HTTPS origin when
    serving the frontend there. Wildcard origins and non-local HTTP origins are
    rejected.
-3. Configure `GEMINI_API_KEY`, `LOVABLE_API_KEY`, `FIREBASE_PROJECT_ID`, local
-   Application Default Credentials, and the server-controlled
-   `ENABLED_AI_CAPABILITIES` list. `chat` and `voice` must be explicitly enabled.
-   The signed-in user's `users/{uid}.permissionSettings` Firestore document
-   must separately allow `speaker` for Voxa output and `microphone` for voice
-   input; client-supplied permission flags do not grant access.
+3. Configure `GEMINI_API_KEY`, `FIREBASE_PROJECT_ID`, local Application Default
+   Credentials, and the server-controlled `ENABLED_AI_CAPABILITIES` list.
+   `chat` is denied unless explicitly enabled; every response uses the chat
+   capability, and additional capabilities must also be enabled for their
+   matching tasks. Sensitive capabilities require consent read from the
+   signed-in user's `users/{uid}.permissionSettings` Firestore document.
 4. Configure Firebase web-app values in `script.js`. For local development,
    the homepage on localhost uses `http://localhost:8080/api/assistant`
    automatically. For a deployed frontend, set the empty
@@ -188,22 +186,16 @@ profile fields never grant administrator roles.
 
 Set `GEMINI_API_KEY` only in the backend's secret environment, and list only
 approved capabilities in `ENABLED_AI_CAPABILITIES` (for example,
-`chat,voice,sustainability`). Sensitive capabilities must be enabled by server
+`chat,sustainability`). Sensitive capabilities must be enabled by server
 policy and separately consented to by the user. Their consent fields are
-`microphone`, `speaker`, `camera`, `files`, `internet`, or `dataAnalysis`, as
-appropriate.
+`microphone`, `camera`, `files`, `internet`, or `dataAnalysis`, as appropriate.
 Do not grant a capability merely because the browser submitted a permission
 flag. The full list of configurable settings is in `backend/.env.example`.
 
-Voxa audio uses the backend-only `LOVABLE_API_KEY`, with a short-lived,
-single-use ticket issued only to authenticated users who have enabled the
-`voice` capability and saved speaker consent. The WebSocket checks the frontend
-origin, and the browser connects to Voxa over WebRTC to receive generated
-audio; the backend never exposes the provider key. The provider voice is fixed
-to Voxa's `marin` voice. Text responses remain visible if speech is disabled,
-the provider is not configured, or browser playback is blocked. The browser
-speech-recognition API remains the input path; no audio is captured until the
-user activates the microphone.
+The UI can use local browser speech synthesis without microphone access. Text
+responses remain visible if speech is disabled, unsupported, or blocked by
+autoplay policy; the user can replay speech from the voice controls. Streaming
+text is supported, while streaming audio generation is not implemented.
 
 Conversation history is not yet persisted in Firestore or synchronized across
 devices. Cross-device responsiveness is implemented, but cross-device

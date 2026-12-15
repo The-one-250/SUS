@@ -10,8 +10,7 @@ test("server consent provider reads only the verified user's own permission sett
             return {
                 permissionSettings: {
                     internet: true,
-                    microphone: false,
-                    speaker: true
+                    microphone: false
                 }
             };
         }
@@ -25,11 +24,7 @@ test("server consent provider reads only the verified user's own permission sett
         uid: "verified-uid",
         consentCapability: "microphone"
     }), false);
-    assert.equal(await getUserConsent({
-        uid: "verified-uid",
-        consentCapability: "speaker"
-    }), true);
-    assert.deepEqual(requestedUsers, ["verified-uid", "verified-uid", "verified-uid"]);
+    assert.deepEqual(requestedUsers, ["verified-uid", "verified-uid"]);
 });
 
 test("unknown consent fields deny without reading a profile", async () => {

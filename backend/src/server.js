@@ -1,5 +1,4 @@
 import "dotenv/config";
-import { createServer } from "node:http";
 import { createApp } from "./app.js";
 import { GeminiProvider } from "./ai/geminiProvider.js";
 import { createCapabilityAuthorizer } from "./authorization/capabilities.js";
@@ -20,8 +19,6 @@ const authorizeCapability = createCapabilityAuthorizer({
 });
 const app = createApp({ config, assistantProvider, authorizeCapability });
 
-const server = createServer(app);
-app.locals.liveSpeechService.attach(server);
-server.listen(config.port, "0.0.0.0", () => {
+app.listen(config.port, "0.0.0.0", () => {
     console.info(`DIVE backend listening on port ${config.port}.`);
 });

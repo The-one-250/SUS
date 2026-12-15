@@ -2,7 +2,6 @@ import { getFirebaseAdminFirestore } from "../firebaseAdmin.js";
 
 const permissionFields = new Set([
     "microphone",
-    "speaker",
     "camera",
     "files",
     "internet",

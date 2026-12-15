@@ -158,16 +158,16 @@
                         <i class="button-icon" data-lucide="volume-x" aria-hidden="true"></i>
                         <span data-i18n="speechMute">Mute voice</span>
                     </button>
-                    <button class="text-button voice-control-button hidden" id="speechPlaybackButton"
-                            type="button" data-i18n="speechResume">
-                        <i class="button-icon" data-lucide="play" aria-hidden="true"></i>
-                        <span data-i18n="speechResume">Resume speech</span>
-                    </button>
                 </div>
                 <div class="voice-output-preferences">
-                    <span data-i18n="speechVoice">Voice</span>
-                    <strong>Voxa Live · Marin</strong>
-                    <span>Natural pacing</span>
+                    <label for="speechVoiceSelect" data-i18n="speechVoice">Voice</label>
+                    <select id="speechVoiceSelect" aria-label="Choose spoken voice"
+                            data-i18n-aria-label="speechVoice">
+                        <option value="">System default</option>
+                    </select>
+                    <label for="speechRate" data-i18n="speechSpeed">Speech speed</label>
+                    <input id="speechRate" type="range" min="0.75" max="1.5" step="0.05" value="1">
+                    <output id="speechRateValue" for="speechRate">1.00×</output>
                 </div>
                 <p class="speech-notice" id="speechNotice" role="status" aria-live="polite"></p>
             </div>
@@ -375,7 +375,7 @@
     <!-- FOOTER -->
 
     <footer class="footer">
-        <p>Powered by ARTSA GROUP</p>
+        <p data-i18n="footerTagline">Powered by Intelligence. Inspired by Possibility.</p>
         <span>© 2026 DIVE AI</span>
     </footer>
 
@@ -383,7 +383,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://unpkg.com/lucide@1.91.0"></script>
-    <script src="voxa-voice.js"></script>
     <script src="script.js"></script>
 
 </body>

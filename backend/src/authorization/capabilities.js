@@ -32,7 +32,7 @@ const consentFieldByCapability = Object.freeze({
     memory: "memory"
 });
 const validConsentFieldsByCapability = Object.freeze({
-    voice: new Set(["microphone", "speaker"]),
+    voice: new Set(["microphone"]),
     vision: new Set(["camera", "files"]),
     documents: new Set(["files"]),
     research: new Set(["internet"]),

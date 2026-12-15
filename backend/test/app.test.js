@@ -102,41 +102,6 @@ test("assistant endpoint rejects requests without a bearer token", async () => {
     assert.equal(response.body.error.code, "UNAUTHENTICATED");
 });
 
-test("Voxa voice tickets require authentication and use the user's speaker consent", async () => {
-    const authorizationAttempts = [];
-    const voiceApp = createApp({
-        config: { ...config, lovableApiKey: "test-provider-key" },
-        verifyIdToken,
-        authorizeCapability: async (requirement) => authorizationAttempts.push(requirement)
-    });
-
-    await request(voiceApp)
-        .post("/api/voice/session")
-        .expect(401);
-
-    const response = await request(voiceApp)
-        .post("/api/voice/session")
-        .set("Authorization", "Bearer test-firebase-token")
-        .expect(201);
-
-    assert.equal(typeof response.body.ticket, "string");
-    assert.equal(response.body.ticket.length > 20, true);
-    assert.deepEqual(authorizationAttempts, [{
-        uid: "verified-user-123",
-        capability: "voice",
-        consentCapability: "speaker"
-    }]);
-});
-
-test("Voxa voice ticket explains missing server provider configuration", async () => {
-    const response = await request(enabledCapabilityApp)
-        .post("/api/voice/session")
-        .set("Authorization", "Bearer test-firebase-token")
-        .expect(503);
-
-    assert.equal(response.body.error.code, "VOICE_SERVICE_NOT_CONFIGURED");
-});
-
 test("assistant endpoint rejects an invalid Firebase ID token", async () => {
     const response = await request(app)
         .post("/api/assistant")

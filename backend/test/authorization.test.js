@@ -55,29 +55,6 @@ test("capability is authorized only when policy and required consent both allow 
         getUserConsent: async () => true
     });
 
-    test("voice output can require the saved speaker preference instead of microphone consent", async () => {
-        const consentRequirements = [];
-        const authorize = createCapabilityAuthorizer({
-            getAdministratorPolicy: async () => true,
-            getUserConsent: async (requirement) => {
-                consentRequirements.push(requirement);
-                return requirement.consentCapability === "speaker";
-            }
-        });
-
-        await authorize({
-            uid: "verified-user",
-            capability: "voice",
-            consentCapability: "speaker"
-        });
-
-        assert.deepEqual(consentRequirements, [{
-            uid: "verified-user",
-            capability: "voice",
-            consentCapability: "speaker"
-        }]);
-    });
-
     assert.deepEqual(
         await authorize({ uid: "verified-user", capability: "research" }),
         { uid: "verified-user", capability: "research" }
