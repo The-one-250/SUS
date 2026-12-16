@@ -204,3 +204,32 @@ conversation continuity and saved workspace/task state remain future work.
 The locked Firebase dependencies require Node.js 24.12 or newer within the
 Node 24 line; the package engine and Cloud Run Docker image now target that
 supported LTS runtime.
+
+## DIVE environmental intelligence API connection
+
+SUS exposes a server-side DIVE proxy under `/api/dive`. It uses the existing
+Firebase bearer-token authentication and forwards only explicitly allowlisted
+DIVE endpoints. The DIVE API key remains in the SUS backend environment; never
+put it in `script.js`, HTML, or browser configuration.
+
+Set these variables in the SUS backend deployment environment:
+
+- `DIVE_API_BASE_URL`: the deployed DIVE HTTPS API base URL (for example,
+  the service origin; do not include an endpoint path).
+- `DIVE_API_KEY`: the matching server-side DIVE API key.
+- `DIVE_API_TIMEOUT_MS`: optional upstream timeout in milliseconds (default
+  20000).
+
+Both URL and key must be configured together. The URL must use HTTPS outside
+local development. Authenticated frontend requests use the SUS backend, for
+example `GET /api/dive/health` or
+`POST /api/dive/forest/analyze`, and include the existing
+`Authorization: Bearer <Firebase ID token>` header. The proxy returns a
+safe service error if DIVE is not configured or unavailable. Unknown paths
+and methods are rejected.
+
+The existing `/api/assistant` Gemini streaming endpoint is unchanged. This
+backend connection does not itself add DIVE controls to the visible homepage;
+the frontend must call the new `/api/dive/*` endpoints to display DIVE
+features. DIVE's upstream integrations and data limitations remain those of
+the DIVE service itself.
