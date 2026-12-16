@@ -59,22 +59,34 @@ export function createDiveRouter({ config, verifyIdToken } = {}) {
             });
 
             const contentType = upstream.headers.get("content-type") || "application/json";
+            const declaredLength = Number(upstream.headers.get("content-length") || 0);
+            const maxResponseBytes = contentType.includes("image/")
+                ? 10 * 1024 * 1024
+                : 2 * 1024 * 1024;
+            if (declaredLength > maxResponseBytes) {
+                throw new AppError(502, "DIVE_RESPONSE_TOO_LARGE", "DIVE returned an oversized response.");
+            }
             if (contentType.includes("image/")) {
                 const bytes = Buffer.from(await upstream.arrayBuffer());
-                if (bytes.length > 10 * 1024 * 1024) {
+                if (bytes.length > maxResponseBytes) {
                     throw new AppError(502, "DIVE_RESPONSE_TOO_LARGE", "DIVE returned an oversized response.");
                 }
+                res.setHeader("Cache-Control", "no-store");
                 res.status(upstream.status).type(contentType).send(bytes);
                 return;
             }
 
             const text = await upstream.text();
+            if (Buffer.byteLength(text, "utf8") > maxResponseBytes) {
+                throw new AppError(502, "DIVE_RESPONSE_TOO_LARGE", "DIVE returned an oversized response.");
+            }
             let data;
             try {
                 data = text ? JSON.parse(text) : {};
             } catch {
                 throw new AppError(502, "DIVE_INVALID_RESPONSE", "DIVE returned an invalid response.");
             }
+            res.setHeader("Cache-Control", "no-store");
             res.status(upstream.status).json(data);
         } catch (error) {
             if (error instanceof AppError) return next(error);
