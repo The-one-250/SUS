@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#070b1a">
+    <meta name="dive-assistant-endpoint" content="https://orange-space-orbit-5gjj7x44q6r63p755-8080.app.github.dev/api/assistant">
     <title>DIVE AI | Your Profile</title>
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -43,8 +44,7 @@
             <p class="profile-description">Sign in to save your profile and preferences securely.</p>
 
             <button class="google-sign-in" id="googleSignInButton" type="button">
-                <i class="button-icon" data-lucide="log-in" aria-hidden="true"></i>
-                <span class="google-mark" aria-hidden="true">G</span>
+                <img class="google-mark" src="images.jpg" alt="" aria-hidden="true">
                 Continue with Google
             </button>
 
@@ -132,6 +132,72 @@
                 <h2>Conversation history</h2>
                 <p>Conversation history will appear here when DIVE conversation storage is connected.</p>
             </section>
+        </section>
+
+        <section class="profile-card plan-card hidden" id="planCard">
+            <h2>Plan &amp; trial</h2>
+            <div class="plan-summary">
+                <div>
+                    <p class="eyebrow">Current plan</p>
+                    <strong id="currentPlanName">Free</strong>
+                    <p id="planStatusText">Checking account plan…</p>
+                </div>
+                <div class="trial-countdown" id="trialCountdown">
+                    <span id="trialRemainingDays">0</span>
+                    <small>days remaining</small>
+                </div>
+            </div>
+            <div class="usage-grid">
+                <label for="assistantUsageMeter">Daily assistant usage</label>
+                <meter id="assistantUsageMeter" min="0" max="20" value="0"></meter>
+                <p id="assistantUsageText">Usage will appear after a request.</p>
+                <label for="taskUsageMeter">Active task capacity</label>
+                <meter id="taskUsageMeter" min="0" max="3" value="0"></meter>
+                <p id="taskUsageText">0 of 3 active tasks.</p>
+            </div>
+            <p class="permission-note">
+                Payments are not enabled. DIVE will never charge your account or convert a trial without explicit consent.
+            </p>
+        </section>
+
+        <section class="profile-card task-card hidden" id="taskCard">
+            <h2>Scheduled tasks</h2>
+            <p class="permission-intro">
+                Create real server-scheduled work. Tasks remain private to your signed-in account.
+                External actions require separate approval and are not enabled here.
+            </p>
+            <form class="task-form" id="taskForm">
+                <label for="taskTitle">Task title</label>
+                <input id="taskTitle" maxlength="160" required>
+                <label for="taskDescription">Instructions</label>
+                <textarea id="taskDescription" rows="3" maxlength="4000" required></textarea>
+                <label for="taskKind">Task type</label>
+                <select id="taskKind">
+                    <option value="assistant">Scheduled assistant task</option>
+                    <option value="topic_monitor">Monitor a topic with Gemini research</option>
+                    <option value="reminder">Server-side reminder</option>
+                </select>
+                <label for="taskSchedule">Schedule</label>
+                <select id="taskSchedule">
+                    <option value="immediate">Run immediately</option>
+                    <option value="once">Run once at a selected time</option>
+                    <option value="daily">Repeat every day</option>
+                    <option value="weekly">Repeat every week</option>
+                </select>
+                <label for="taskNextRun" id="taskNextRunLabel" class="hidden">Next run</label>
+                <input id="taskNextRun" type="datetime-local" class="hidden">
+                <button class="profile-primary-button" type="submit">
+                    <i class="button-icon" data-lucide="calendar-plus" aria-hidden="true"></i>
+                    Create task
+                </button>
+            </form>
+            <p class="task-status" id="taskStatus" role="status" aria-live="polite"></p>
+            <div class="task-list" id="taskList"></div>
+
+            <h3>Notifications</h3>
+            <div class="notification-list" id="notificationList">
+                <p>No notifications yet.</p>
+            </div>
         </section>
 
         <section class="profile-card appearance-settings-card" id="appearanceSettings">

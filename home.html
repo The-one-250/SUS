@@ -98,6 +98,18 @@
 
         </section>
 
+        <aside class="sign-in-reminder hidden" id="signInReminder" role="status" aria-live="polite">
+            <div>
+                <strong>Save this experience to your DIVE account</strong>
+                <p>Sign in to sync preferences, plans, tasks and account-protected features.</p>
+            </div>
+            <div class="sign-in-reminder-actions">
+                <a class="text-button" href="profile.html">Sign in</a>
+                <button class="text-button" id="dismissSignInReminder" type="button"
+                        aria-label="Dismiss sign-in reminder">Dismiss</button>
+            </div>
+        </aside>
+
 
         <div class="assistant-interface" id="assistantInterface">
 
@@ -139,6 +151,26 @@
             <p class="voice-hint" id="voiceHint">
                 <span data-i18n="voiceHint">Your microphone only listens when you activate it.</span>
             </p>
+
+            <div class="voice-session-state" id="voiceSessionState" data-state="idle" role="status"
+                 aria-live="polite">
+                <span class="voice-session-state-dot" aria-hidden="true"></span>
+                <span id="voiceStateLabel">Ready</span>
+            </div>
+
+            <div class="voice-session-controls" aria-label="Microphone session controls"
+                 data-i18n-aria-label="voiceSessionControls">
+                <button class="text-button voice-control-button" id="voiceMuteButton"
+                        type="button" aria-pressed="false" disabled>
+                    <i class="button-icon" data-lucide="mic" aria-hidden="true"></i>
+                    <span data-i18n="voiceMicMute">Mute microphone</span>
+                </button>
+                <button class="text-button voice-control-button" id="voiceStopButton"
+                        type="button" disabled>
+                    <i class="button-icon" data-lucide="square" aria-hidden="true"></i>
+                    <span data-i18n="voiceMicStop">Stop voice session</span>
+                </button>
+            </div>
 
             <div class="voice-output-controls" aria-label="Spoken response controls"
                  data-i18n-aria-label="speechControls">

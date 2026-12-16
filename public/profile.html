@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070b1a">
+    <meta name="dive-assistant-endpoint" content="https://orange-space-orbit-5gjj7x44q6r63p755-8080.app.github.dev/api/assistant">
+    <title>DIVE AI | Your Profile</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+          rel="stylesheet">
+</head>
+<body>
+    <div class="background-glow"></div>
+    <div class="stars"></div>
+
+    <header class="header">
+        <a class="logo profile-logo" href="home.html" aria-label="DIVE AI home">
+            <span class="logo-symbol">D</span>
+        </a>
+        <div class="header-controls">
+            <a class="profile-link" href="index.html">
+                <i class="button-icon" data-lucide="arrow-left" aria-hidden="true"></i>
+                <span>Back to assistant</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="profile-main" id="profilePage">
+        <section class="profile-intro">
+            <p class="eyebrow">DIVE AI ACCOUNT</p>
+            <h1>Your <span>Profile</span></h1>
+            <p>Sign in to manage your account and assistant preferences.</p>
+        </section>
+
+        <p class="profile-status" id="profileStatus" role="status" aria-live="polite">
+            Checking Firebase setup…
+        </p>
+
+        <section class="profile-card auth-card" id="authCard">
+            <h2>Welcome to DIVE</h2>
+            <p class="profile-description">Sign in to save your profile and preferences securely.</p>
+
+            <button class="google-sign-in" id="googleSignInButton" type="button">
+                <img class="google-mark" src="images.jpg" alt="" aria-hidden="true">
+                Continue with Google
+            </button>
+
+            <div class="auth-divider"><span>or use email</span></div>
+
+            <form class="profile-form" id="emailAuthForm">
+                <label for="authEmail">Email address</label>
+                <input id="authEmail" name="email" type="email" autocomplete="email" required>
+
+                <label for="authPassword">Password</label>
+                <input id="authPassword" name="password" type="password"
+                       autocomplete="current-password" minlength="6" required>
+
+                <div class="auth-actions">
+                    <button class="profile-primary-button" type="submit" name="authAction" value="login">
+                        <i class="button-icon" data-lucide="log-in" aria-hidden="true"></i>
+                        Sign in
+                    </button>
+                    <button class="profile-secondary-button" type="submit" name="authAction" value="signup">
+                        <i class="button-icon" data-lucide="user-round-plus" aria-hidden="true"></i>
+                        Create account
+                    </button>
+                </div>
+            </form>
+
+            <button class="text-button" id="resetPasswordButton" type="button">
+                <i class="button-icon" data-lucide="key-round" aria-hidden="true"></i>
+                Forgot your password?
+            </button>
+            <button class="text-button stay-logged-out" id="stayLoggedOutButton" type="button">
+                <i class="button-icon" data-lucide="circle-arrow-right" aria-hidden="true"></i>
+                Continue without signing in
+            </button>
+        </section>
+
+        <section class="profile-card account-card hidden" id="accountCard">
+            <div class="account-heading">
+                <img class="profile-avatar hidden" id="profileAvatar" alt="Profile photo">
+                <div class="avatar-fallback" id="avatarFallback" aria-hidden="true">D</div>
+                <div>
+                    <h2 id="accountName">Your account</h2>
+                    <p id="accountEmail"></p>
+                </div>
+                <button class="profile-secondary-button sign-out-button"
+                        id="signOutButton" type="button">
+                    <i class="button-icon" data-lucide="log-out" aria-hidden="true"></i>
+                    Sign out
+                </button>
+            </div>
+
+            <form class="profile-form preferences-form" id="preferencesForm">
+                <label for="displayName">Display name</label>
+                <input id="displayName" name="displayName" type="text"
+                       autocomplete="nickname" maxlength="80" required>
+
+                <label for="preferredLanguage">Preferred language</label>
+                <select id="preferredLanguage" name="language">
+                    <option value="en">English</option>
+                    <option value="rw">Kinyarwanda</option>
+                    <option value="fr">French</option>
+                    <option value="sw">Swahili</option>
+                    <option value="es">Spanish</option>
+                    <option value="ar">Arabic</option>
+                </select>
+
+                <fieldset class="theme-preferences-group">
+                    <legend>Theme Preferences</legend>
+                    <label for="preferredTheme">Colour scheme</label>
+                    <select id="preferredTheme" name="theme">
+                        <option value="dark">Dark</option>
+                        <option value="light">Light</option>
+                        <option value="midnight" selected>Midnight</option>
+                        <option value="warm">Warm</option>
+                        <option value="system">System</option>
+                    </select>
+                </fieldset>
+
+                <button class="profile-primary-button save-preferences-button" type="submit">
+                    <i class="button-icon" data-lucide="save" aria-hidden="true"></i>
+                    Save preferences
+                </button>
+            </form>
+
+            <section class="history-section">
+                <h2>Conversation history</h2>
+                <p>Conversation history will appear here when DIVE conversation storage is connected.</p>
+            </section>
+        </section>
+
+        <section class="profile-card plan-card hidden" id="planCard">
+            <h2>Plan &amp; trial</h2>
+            <div class="plan-summary">
+                <div>
+                    <p class="eyebrow">Current plan</p>
+                    <strong id="currentPlanName">Free</strong>
+                    <p id="planStatusText">Checking account plan…</p>
+                </div>
+                <div class="trial-countdown" id="trialCountdown">
+                    <span id="trialRemainingDays">0</span>
+                    <small>days remaining</small>
+                </div>
+            </div>
+            <div class="usage-grid">
+                <label for="assistantUsageMeter">Daily assistant usage</label>
+                <meter id="assistantUsageMeter" min="0" max="20" value="0"></meter>
+                <p id="assistantUsageText">Usage will appear after a request.</p>
+                <label for="taskUsageMeter">Active task capacity</label>
+                <meter id="taskUsageMeter" min="0" max="3" value="0"></meter>
+                <p id="taskUsageText">0 of 3 active tasks.</p>
+            </div>
+            <p class="permission-note">
+                Payments are not enabled. DIVE will never charge your account or convert a trial without explicit consent.
+            </p>
+        </section>
+
+        <section class="profile-card task-card hidden" id="taskCard">
+            <h2>Scheduled tasks</h2>
+            <p class="permission-intro">
+                Create real server-scheduled work. Tasks remain private to your signed-in account.
+                External actions require separate approval and are not enabled here.
+            </p>
+            <form class="task-form" id="taskForm">
+                <label for="taskTitle">Task title</label>
+                <input id="taskTitle" maxlength="160" required>
+                <label for="taskDescription">Instructions</label>
+                <textarea id="taskDescription" rows="3" maxlength="4000" required></textarea>
+                <label for="taskKind">Task type</label>
+                <select id="taskKind">
+                    <option value="assistant">Scheduled assistant task</option>
+                    <option value="topic_monitor">Monitor a topic with Gemini research</option>
+                    <option value="reminder">Server-side reminder</option>
+                </select>
+                <label for="taskSchedule">Schedule</label>
+                <select id="taskSchedule">
+                    <option value="immediate">Run immediately</option>
+                    <option value="once">Run once at a selected time</option>
+                    <option value="daily">Repeat every day</option>
+                    <option value="weekly">Repeat every week</option>
+                </select>
+                <label for="taskNextRun" id="taskNextRunLabel" class="hidden">Next run</label>
+                <input id="taskNextRun" type="datetime-local" class="hidden">
+                <button class="profile-primary-button" type="submit">
+                    <i class="button-icon" data-lucide="calendar-plus" aria-hidden="true"></i>
+                    Create task
+                </button>
+            </form>
+            <p class="task-status" id="taskStatus" role="status" aria-live="polite"></p>
+            <div class="task-list" id="taskList"></div>
+
+            <h3>Notifications</h3>
+            <div class="notification-list" id="notificationList">
+                <p>No notifications yet.</p>
+            </div>
+        </section>
+
+        <section class="profile-card appearance-settings-card" id="appearanceSettings">
+            <h2>Appearance</h2>
+            <p class="permission-intro">
+                Customize layout, AI visuals, panels and presentation. Theme Preferences only changes colours.
+                Changes preview immediately and are saved on this device.
+            </p>
+
+            <form class="appearance-form" id="appearanceForm">
+                <fieldset class="appearance-group">
+                    <legend>Interface layout</legend>
+                    <label for="appearanceLayout">Layout</label>
+                    <select id="appearanceLayout" data-appearance="layout">
+                        <option value="immersive">Immersive</option>
+                        <option value="split" selected>Split workspace</option>
+                        <option value="workspace">Workspace</option>
+                        <option value="minimal">Minimal</option>
+                    </select>
+                </fieldset>
+
+                <fieldset class="appearance-group">
+                    <legend>AI visual identity</legend>
+                    <div class="appearance-field-grid">
+                        <label for="appearanceOrb">AI orb
+                            <select id="appearanceOrb" data-appearance="orb">
+                                <option value="radiant" selected>Radiant</option>
+                                <option value="ring">Ring</option>
+                                <option value="flat">Flat</option>
+                            </select>
+                        </label>
+                        <label for="appearanceWaveform">Voice visualization
+                            <select id="appearanceWaveform" data-appearance="waveform">
+                                <option value="bars" selected>Bars</option>
+                                <option value="line">Line</option>
+                                <option value="pulse">Pulse</option>
+                            </select>
+                        </label>
+                        <label for="appearanceAvatar">AI avatar
+                            <select id="appearanceAvatar" data-appearance="avatar">
+                                <option value="abstract" selected>Abstract</option>
+                                <option value="initial">DIVE initial</option>
+                                <option value="minimal">Minimal</option>
+                            </select>
+                        </label>
+                        <label for="appearanceMotion">Listening and processing motion
+                            <select id="appearanceMotion" data-appearance="motion">
+                                <option value="dynamic">Dynamic</option>
+                                <option value="subtle" selected>Subtle</option>
+                                <option value="none">None</option>
+                            </select>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="appearance-group">
+                    <legend>Interface components</legend>
+                    <div class="appearance-field-grid">
+                        <label for="appearanceCardShape">Card shape
+                            <select id="appearanceCardShape" data-appearance="cardShape">
+                                <option value="rounded" selected>Rounded</option>
+                                <option value="square">Square</option>
+                                <option value="minimal">Minimal</option>
+                            </select>
+                        </label>
+                        <label for="appearanceButtonShape">Button shape
+                            <select id="appearanceButtonShape" data-appearance="buttonShape">
+                                <option value="pill" selected>Pill</option>
+                                <option value="rounded">Rounded</option>
+                                <option value="square">Square</option>
+                            </select>
+                        </label>
+                        <label for="appearancePanelStyle">Panel style
+                            <select id="appearancePanelStyle" data-appearance="panelStyle">
+                                <option value="glass" selected>Glass</option>
+                                <option value="solid">Solid</option>
+                                <option value="transparent">Transparent</option>
+                            </select>
+                        </label>
+                        <label for="appearanceBorders">Borders
+                            <select id="appearanceBorders" data-appearance="borderStyle">
+                                <option value="subtle" selected>Subtle</option>
+                                <option value="visible">Visible</option>
+                                <option value="none">None</option>
+                            </select>
+                        </label>
+                        <label for="appearanceShadows">Shadows
+                            <select id="appearanceShadows" data-appearance="shadowStyle">
+                                <option value="off">Off</option>
+                                <option value="subtle" selected>Subtle</option>
+                                <option value="prominent">Prominent</option>
+                            </select>
+                        </label>
+                        <label for="appearanceIcons">Icon style
+                            <select id="appearanceIcons" data-appearance="iconStyle">
+                                <option value="minimal">Minimal</option>
+                                <option value="outlined" selected>Outlined</option>
+                                <option value="filled">Filled</option>
+                            </select>
+                        </label>
+                        <label for="appearanceMessages">Message presentation
+                            <select id="appearanceMessages" data-appearance="messageStyle">
+                                <option value="rounded" selected>Rounded</option>
+                                <option value="flat">Flat</option>
+                                <option value="compact">Compact</option>
+                            </select>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="appearance-group">
+                    <legend>Workspace presentation</legend>
+                    <div class="appearance-field-grid">
+                        <label for="appearanceChatPosition">Chat position
+                            <select id="appearanceChatPosition" data-appearance="chatPosition">
+                                <option value="right" selected>Right</option>
+                                <option value="left">Left</option>
+                            </select>
+                        </label>
+                        <label for="appearanceResearchLayout">Research results
+                            <select id="appearanceResearchLayout" data-appearance="researchLayout">
+                                <option value="cards" selected>Cards</option>
+                                <option value="compact">Compact list</option>
+                            </select>
+                        </label>
+                        <label for="appearanceDocumentLayout">Document preview
+                            <select id="appearanceDocumentLayout" data-appearance="documentLayout">
+                                <option value="stacked" selected>Stacked</option>
+                                <option value="side-by-side">Side by side</option>
+                            </select>
+                        </label>
+                        <label for="appearanceChartStyle">Chart presentation
+                            <select id="appearanceChartStyle" data-appearance="chartStyle">
+                                <option value="bars" selected>Bars</option>
+                                <option value="table">Table</option>
+                                <option value="compact">Compact</option>
+                            </select>
+                        </label>
+                        <label for="appearancePanelPosition">Chat panel behaviour
+                            <select id="appearancePanelPosition" data-appearance="panelPosition">
+                                <option value="inline" selected>Inline</option>
+                                <option value="floating">Floating</option>
+                                <option value="fixed">Fixed</option>
+                            </select>
+                        </label>
+                        <label class="range-setting" for="appearanceChatWidth">
+                            Chat panel width <output id="chatWidthValue" for="appearanceChatWidth">42%</output>
+                            <input id="appearanceChatWidth" data-appearance="chatWidth"
+                                   type="range" min="35" max="65" step="1" value="42">
+                        </label>
+                        <label class="range-setting" for="appearanceResponseWidth">
+                            AI response width <output id="responseWidthValue" for="appearanceResponseWidth">85%</output>
+                            <input id="appearanceResponseWidth" data-appearance="responseWidth"
+                                   type="range" min="55" max="100" step="5" value="85">
+                        </label>
+                        <label class="appearance-toggle">
+                            <input type="checkbox" data-appearance="fullScreen">
+                            <span>Full-screen workspace</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="appearance-group">
+                    <legend>Background</legend>
+                    <div class="appearance-field-grid">
+                        <label for="appearanceBackground">Background
+                            <select id="appearanceBackground" data-appearance="backgroundStyle">
+                                <option value="solid">Solid</option>
+                                <option value="gradient" selected>Gradient</option>
+                                <option value="abstract">Abstract pattern</option>
+                                <option value="animated">Subtle animation</option>
+                                <option value="minimal">Minimal</option>
+                            </select>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="appearance-group">
+                    <legend>Accessibility</legend>
+                    <div class="appearance-field-grid">
+                        <label for="appearanceSpacing">Component spacing
+                            <select id="appearanceSpacing" data-appearance="spacing">
+                                <option value="comfortable" selected>Comfortable</option>
+                                <option value="compact">Compact</option>
+                            </select>
+                        </label>
+                        <label class="appearance-toggle">
+                            <input type="checkbox" data-appearance="reducedEffects">
+                            <span>Reduce visual effects and motion</span>
+                        </label>
+                        <label class="appearance-toggle">
+                            <input type="checkbox" data-appearance="highContrast">
+                            <span>High contrast indicators</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div class="appearance-preview" id="appearancePreview" aria-label="Live appearance preview">
+                    <h3>Live preview</h3>
+                    <div class="preview-workspace">
+                        <div class="preview-orb" aria-hidden="true">✦</div>
+                        <div class="preview-content">
+                            <div class="preview-panel">
+                                <strong>DIVE AI</strong>
+                                <p>Your voice-first workspace, ready to help.</p>
+                                <div class="preview-waveform" aria-hidden="true">
+                                    <span></span><span></span><span></span><span></span><span></span>
+                                </div>
+                                <div class="message ai-message">A clear, accessible preview of your chosen appearance.</div>
+                                <span class="preview-action-sample" aria-hidden="true">
+                                    <i class="button-icon" data-lucide="sparkles"></i>
+                                    <span>Example action</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="appearance-status" id="appearanceStatus" role="status" aria-live="polite">
+                    Changes are saved on this device.
+                </p>
+                <div class="appearance-actions">
+                    <button class="profile-primary-button" type="submit">
+                        <i class="button-icon" data-lucide="save" aria-hidden="true"></i>
+                        Save appearance
+                    </button>
+                    <button class="profile-secondary-button" id="resetAppearanceButton" type="button">
+                        <i class="button-icon" data-lucide="rotate-ccw" aria-hidden="true"></i>
+                        Reset appearance
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="profile-card permission-card" id="permissionManager">
+            <h2>Privacy &amp; permissions</h2>
+            <p class="permission-intro">
+                Choose which capabilities DIVE may request. Camera is off by default.
+                Device permissions still require your browser's approval and can be stopped or revoked there.
+            </p>
+
+            <form class="permission-form" id="permissionForm">
+                <label class="permission-row">
+                    <input type="checkbox" data-permission="microphone" checked>
+                    <span><strong>Microphone</strong><small>Voice input is only captured after you press the microphone button.</small></span>
+                </label>
+                <label class="permission-row">
+                    <input type="checkbox" data-permission="camera">
+                    <span><strong>Camera</strong><small>Off until enabled here and activated from the homepage.</small></span>
+                </label>
+                <label class="permission-row">
+                    <input type="checkbox" data-permission="files" checked>
+                    <span><strong>Photos and files</strong><small>Choose images or documents yourself; uploads are not connected yet.</small></span>
+                </label>
+                <label class="permission-row">
+                    <input type="checkbox" data-permission="internet" checked>
+                    <span><strong>Internet research</strong><small>Research starts only when you choose it; live search is not connected yet.</small></span>
+                </label>
+                <label class="permission-row">
+                    <input type="checkbox" data-permission="location">
+                    <span><strong>Location</strong><small>Off until you enable it; DIVE does not currently request location.</small></span>
+                </label>
+                <label class="permission-row">
+                    <input type="checkbox" data-permission="memory" checked>
+                    <span><strong>Conversation memory</strong><small>Allow context to be saved when conversation storage is connected.</small></span>
+                </label>
+                <label class="permission-row">
+                    <input type="checkbox" data-permission="speaker" checked>
+                    <span><strong>Speaker</strong><small>Allow spoken responses when text-to-speech is connected.</small></span>
+                </label>
+                <label class="permission-row">
+                    <input type="checkbox" data-permission="externalTools">
+                    <span><strong>External tools</strong><small>Off by default; integrations require separate authorization.</small></span>
+                </label>
+                <label class="permission-row">
+                    <input type="checkbox" data-permission="dataAnalysis">
+                    <span><strong>Data analysis</strong><small>Enable analysis only when supported tools are connected.</small></span>
+                </label>
+
+                <p class="permission-note">
+                    Database access is tied to your signed-in account and Firestore security rules.
+                    These preferences do not replace backend authorization or administrator policies.
+                </p>
+                <button class="profile-primary-button save-preferences-button" type="submit">
+                    <i class="button-icon" data-lucide="shield-check" aria-hidden="true"></i>
+                    Save permissions
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Powered by Intelligence. Inspired by Possibility.</p>
+        <span>© 2026 DIVE AI</span>
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://unpkg.com/lucide@1.91.0"></script>
+    <script src="script.js"></script>
+</body>
+</html>

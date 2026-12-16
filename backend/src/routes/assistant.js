@@ -89,7 +89,8 @@ export function createAssistantRouter({
     config,
     verifyIdToken,
     assistantProvider,
-    authorizeCapability = defaultAuthorizeCapability
+    authorizeCapability = defaultAuthorizeCapability,
+    entitlementService
 } = {}) {
     const router = Router();
     const requireFirebaseAuth = createRequireFirebaseAuth(verifyIdToken);
@@ -168,6 +169,9 @@ export function createAssistantRouter({
 
                 if (req.file?.mimetype === "text/csv") {
                     csvAnalysis = analyzeCsv(req.file.buffer);
+                }
+                if (entitlementService) {
+                    await entitlementService.consumeAssistantUsage({ uid: req.auth.uid });
                 }
                 if (!assistantProvider?.isConfigured?.()) {
                     throw new AppError(

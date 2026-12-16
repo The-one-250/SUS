@@ -215,6 +215,7 @@ if (!response.ok) {
         let buffer = "";
         let dataLines = [];
         let readerFailed = false;
+        let finishReason = null;
         const sources = new Map();
         const decoder = new TextDecoder();
 
@@ -237,6 +238,9 @@ if (!response.ok) {
             }
 
             const candidate = payload.candidates?.[0];
+            if (typeof candidate?.finishReason === "string") {
+                finishReason = candidate.finishReason;
+            }
             for (const source of extractSources(candidate)) {
                 sources.set(source.url, source);
             }
@@ -288,6 +292,20 @@ if (!response.ok) {
         }
         if (!hasText) {
             throw new AppError(502, "AI_EMPTY_RESPONSE", "The AI service returned an empty response.");
+        }
+        if (finishReason && finishReason !== "STOP") {
+            if (["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"].includes(finishReason)) {
+                throw new AppError(
+                    422,
+                    "AI_REQUEST_BLOCKED",
+                    "The AI service could not complete this response safely."
+                );
+            }
+            throw new AppError(
+                502,
+                "AI_INCOMPLETE_RESPONSE",
+                "The AI service returned an incomplete response."
+            );
         }
         yield { type: "sources", sources: [...sources.values()] };
     }

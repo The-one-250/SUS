@@ -102,6 +102,82 @@ test("assistant endpoint rejects requests without a bearer token", async () => {
     assert.equal(response.body.error.code, "UNAUTHENTICATED");
 });
 
+test("account and task endpoints reject requests without Firebase identity", async () => {
+    await request(app).get("/api/account").expect(401);
+    await request(app).get("/api/account/notifications").expect(401);
+    await request(app).get("/api/tasks").expect(401);
+    await request(app).post("/api/tasks").send({
+        title: "Test task",
+        description: "Run a test",
+        kind: "assistant",
+        schedule: { type: "immediate" }
+    }).expect(401);
+});
+
+test("profile account and task endpoints are registered at their frontend paths", async () => {
+    const routeApp = createApp({
+        config,
+        verifyIdToken,
+        assistantProvider,
+        entitlementService: {
+            reconcileTrialNotifications: async () => [],
+            reconcileAccount: async () => ({
+                plan: "premium",
+                status: "trialing",
+                remainingDays: 90,
+                trialUsed: true,
+                entitlements: {
+                    dailyAssistantRequests: 1000,
+                    maxActiveTasks: 100
+                },
+                usage: {
+                    dailyAssistantRequests: 0,
+                    activeTasks: 0
+                }
+            }),
+            listNotifications: async () => []
+        },
+        taskService: {
+            listTasks: async () => [],
+            createTask: async ({ input }) => ({
+                id: "task-test-1",
+                status: "pending",
+                ...input
+            })
+        }
+    });
+
+    const accountResponse = await request(routeApp)
+        .get("/api/account")
+        .set("Authorization", "Bearer test-firebase-token")
+        .expect(200);
+    assert.equal(accountResponse.body.account.plan, "premium");
+
+    const notificationsResponse = await request(routeApp)
+        .get("/api/account/notifications")
+        .set("Authorization", "Bearer test-firebase-token")
+        .expect(200);
+    assert.deepEqual(notificationsResponse.body.notifications, []);
+
+    const tasksResponse = await request(routeApp)
+        .get("/api/tasks")
+        .set("Authorization", "Bearer test-firebase-token")
+        .expect(200);
+    assert.deepEqual(tasksResponse.body.tasks, []);
+
+    const createResponse = await request(routeApp)
+        .post("/api/tasks")
+        .set("Authorization", "Bearer test-firebase-token")
+        .send({
+            title: "Test task",
+            description: "Run a test",
+            kind: "assistant",
+            schedule: { type: "immediate" }
+        })
+        .expect(201);
+    assert.equal(createResponse.body.task.id, "task-test-1");
+});
+
 test("assistant endpoint rejects an invalid Firebase ID token", async () => {
     const response = await request(app)
         .post("/api/assistant")

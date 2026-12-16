@@ -96,7 +96,43 @@ export function loadConfig(env = process.env) {
         ),
         assistantUploadConcurrency: readInteger(
             env, "ASSISTANT_UPLOAD_CONCURRENCY", 2, 1, 4
-        )
+        ),
+        trialDays: readInteger(env, "PREMIUM_TRIAL_DAYS", 90, 1, 365),
+        trialExpiryWarningHours: readInteger(
+            env, "TRIAL_EXPIRY_WARNING_HOURS", 336, 24, 8760
+        ),
+        taskSchedulerPollMs: readInteger(
+            env, "TASK_SCHEDULER_POLL_MS", 30_000, 5_000, 86_400_000
+        ),
+        taskRetryLimit: readInteger(env, "TASK_RETRY_LIMIT", 3, 0, 10),
+        taskRetryBackoffMs: readInteger(
+            env, "TASK_RETRY_BACKOFF_MS", 60_000, 1_000, 86_400_000
+        ),
+        taskStaleRunningMs: readInteger(
+            env, "TASK_STALE_RUNNING_MS", 900_000, 60_000, 86_400_000
+        ),
+        assistantTaskTimeoutMs: readInteger(
+            env, "ASSISTANT_TASK_TIMEOUT_MS", 90_000, 5_000, 180_000
+        ),
+        taskSchedulerSecret: env.TASK_SCHEDULER_SECRET?.trim() || undefined,
+        planEntitlements: Object.freeze({
+            free: Object.freeze({
+                dailyAssistantRequests: readInteger(env, "FREE_DAILY_ASSISTANT_REQUESTS", 20, 1, 100_000),
+                maxActiveTasks: readInteger(env, "FREE_MAX_ACTIVE_TASKS", 3, 0, 10_000)
+            }),
+            plus: Object.freeze({
+                dailyAssistantRequests: readInteger(env, "PLUS_DAILY_ASSISTANT_REQUESTS", 100, 1, 100_000),
+                maxActiveTasks: readInteger(env, "PLUS_MAX_ACTIVE_TASKS", 20, 0, 10_000)
+            }),
+            premium: Object.freeze({
+                dailyAssistantRequests: readInteger(env, "PREMIUM_DAILY_ASSISTANT_REQUESTS", 1_000, 1, 100_000),
+                maxActiveTasks: readInteger(env, "PREMIUM_MAX_ACTIVE_TASKS", 100, 0, 10_000)
+            }),
+            education: Object.freeze({
+                dailyAssistantRequests: readInteger(env, "EDUCATION_DAILY_ASSISTANT_REQUESTS", 500, 1, 100_000),
+                maxActiveTasks: readInteger(env, "EDUCATION_MAX_ACTIVE_TASKS", 50, 0, 10_000)
+            })
+        })
     });
 }
 

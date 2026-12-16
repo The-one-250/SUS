@@ -775,6 +775,20 @@ const DIVE_UI_EXTRA_TRANSLATIONS = {
         activityAttachment: "Open attached document",
         activityLearning: "Learning workspace",
         activitySustainability: "Sustainability workspace",
+        activityWorking: "Working",
+        voiceSessionControls: "Microphone session controls",
+        voiceMicMute: "Mute microphone",
+        voiceMicUnmute: "Unmute microphone",
+        voiceMicStop: "Stop voice session",
+        voiceStateReady: "Ready",
+        voiceStateListening: "Listening",
+        voiceStateThinking: "Thinking",
+        voiceStateSearching: "Searching",
+        voiceStateWorking: "Working",
+        voiceStateSpeaking: "Speaking",
+        voiceStateCompleted: "Completed",
+        voiceStateError: "Could not complete",
+        voiceStateMuted: "Microphone muted",
         copyAction: "Copy", copySuccess: "Copied.", copyFailure: "Could not copy: {error}",
         chartSort: "Sort by value", chartRestore: "Original order"
     },
@@ -1017,6 +1031,40 @@ const firebaseConfig = {
 
 let assistantAuthStateReady = null;
 
+function resolveDiveBackendBase() {
+    const configuredEndpoint = typeof window.DIVE_CONFIG?.assistantEndpoint === "string"
+        ? window.DIVE_CONFIG.assistantEndpoint
+        : document.querySelector('meta[name="dive-assistant-endpoint"]')?.content;
+    const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+    const endpointValue = configuredEndpoint?.trim() ||
+        (localHost ? "http://localhost:8080/api/assistant" : "");
+    if (!endpointValue) return null;
+
+    const endpoint = new URL(endpointValue, window.location.href);
+    const endpointLocalHost = ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname);
+    if (endpoint.protocol !== "https:" &&
+        !(endpoint.protocol === "http:" && endpointLocalHost)) {
+        throw new Error("The DIVE backend endpoint must use HTTPS.");
+    }
+
+    let basePath = endpoint.pathname.replace(/\/+$/, "");
+    if (basePath === "/api/assistant") {
+        basePath = "";
+    } else if (basePath.endsWith("/api/assistant")) {
+        basePath = basePath.slice(0, -"/api/assistant".length);
+    }
+    const base = `${endpoint.protocol}//${endpoint.host}${basePath}`;
+    return base.replace(/\/+$/, "");
+}
+
+window.DIVEBackend = Object.freeze({
+    getBase: resolveDiveBackendBase,
+    getAssistantUrl() {
+        const base = resolveDiveBackendBase();
+        return base ? `${base}/api/assistant` : null;
+    }
+});
+
 function hasFirebaseConfig() {
     return Object.values(firebaseConfig).every(
         (value) => typeof value === "string" && value.trim().length > 0
@@ -1111,6 +1159,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const voiceStatus = document.getElementById("voiceStatus");
     const voiceHint = document.getElementById("voiceHint");
+    const voiceSessionState = document.getElementById("voiceSessionState");
+    const voiceStateLabel = document.getElementById("voiceStateLabel");
+    const voiceMuteButton = document.getElementById("voiceMuteButton");
+    const voiceStopButton = document.getElementById("voiceStopButton");
     const soundWaves = document.querySelector(".sound-waves");
     const soundWaveBars = Array.from(document.querySelectorAll(".sound-waves span"));
     const interruptButton = document.getElementById("interruptButton");
@@ -1152,6 +1204,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const researchResults = document.getElementById("researchResults");
     const researchContent = document.getElementById("researchContent");
+    const signInReminder = document.getElementById("signInReminder");
+    const dismissSignInReminder = document.getElementById("dismissSignInReminder");
 
     // APPLICATION STATE
 
@@ -1175,9 +1229,37 @@ document.addEventListener("DOMContentLoaded", () => {
     let lastSpokenResult = null;
     let lastSpokenRequestId = null;
     let voiceMuted = false;
+    let microphoneMuted = false;
     let preferredVoiceURI = "";
     let conversationId = window.crypto?.randomUUID?.() ||
         `conversation-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    if (signInReminder && dismissSignInReminder) {
+        let dismissed = false;
+        try {
+            dismissed = window.localStorage.getItem("diveSignInReminderDismissed") === "true";
+        } catch {
+            dismissed = false;
+        }
+        dismissSignInReminder.addEventListener("click", () => {
+            signInReminder.classList.add("hidden");
+            try {
+                window.localStorage.setItem("diveSignInReminderDismissed", "true");
+            } catch {
+                // The reminder can still be dismissed for the current page.
+            }
+        });
+        try {
+            if (hasFirebaseConfig()) {
+                const auth = getAssistantFirebaseAuth();
+                auth.onAuthStateChanged((user) => {
+                    signInReminder.classList.toggle("hidden", Boolean(user) || dismissed);
+                });
+            }
+        } catch {
+            signInReminder.classList.add("hidden");
+        }
+    }
     let conversationHistory = [];
     const temporaryObjectUrls = new Set();
     const initialWelcomeMessage = chatMessages.firstElementChild;
@@ -1383,6 +1465,9 @@ document.addEventListener("DOMContentLoaded", () => {
             micButton.classList.add("active");
             micButton.setAttribute("aria-pressed", "true");
             voiceInterface.classList.add("is-listening");
+            microphoneMuted = false;
+            setVoiceSessionState("listening", diveText("micListeningHint"));
+            updateVoiceControls();
 
             voiceStatus.textContent = diveText("micListening");
 
@@ -1455,12 +1540,14 @@ document.addEventListener("DOMContentLoaded", () => {
             micButton.classList.remove("active");
             micButton.setAttribute("aria-pressed", "false");
             voiceInterface.classList.remove("is-listening");
+            updateVoiceControls();
             if (activeVoiceRequestId && !voiceTranscriptReceived && !voiceRecognitionFailed) {
                 updateActivity({
                     requestId: activeVoiceRequestId,
                     phase: "listening_stopped",
                     message: diveText("activityListeningStopped")
                 });
+                setVoiceSessionState("idle", diveText("voiceStateReady"));
             }
             activeVoiceRequestId = null;
 
@@ -1509,21 +1596,106 @@ document.addEventListener("DOMContentLoaded", () => {
                     zh: "zh-CN", hi: "hi-IN"
                 };
                 recognition.lang = speechLocales[window.DIVE_LANGUAGE] || "en-US";
+                microphoneMuted = false;
                 await startMicrophoneMeter();
                 recognition.start();
+                updateVoiceControls();
 
             } catch (error) {
 
                 stopMicrophoneMeter();
                 console.error("Could not start microphone input:", error);
-                voiceStatus.textContent = error.name === "NotAllowedError"
+                const message = error.name === "NotAllowedError"
                     ? diveText("micDenied")
                     : diveText("voiceError");
+                voiceStatus.textContent = message;
+                setVoiceSessionState("error", message);
+                updateVoiceControls();
 
             }
 
         }
 
+    });
+
+    voiceMuteButton.addEventListener("click", async () => {
+        if (!recognition) {
+            setVoiceSessionState("error", diveText("voiceUnsupported"));
+            return;
+        }
+        if (microphoneMuted) {
+            if (!getDivePermissionPreferences().microphone) {
+                voiceStatus.textContent = diveText("micDisabled");
+                setVoiceSessionState("error", diveText("micDisabled"));
+                return;
+            }
+            try {
+                const speechLocales = {
+                    en: "en-US", fr: "fr-FR", ar: "ar-SA", sw: "sw-KE",
+                    rw: "rw-RW", es: "es-ES", pt: "pt-BR", ha: "ha-NG",
+                    zh: "zh-CN", hi: "hi-IN"
+                };
+                recognition.lang = speechLocales[window.DIVE_LANGUAGE] || "en-US";
+                await startMicrophoneMeter();
+                microphoneMuted = false;
+                recognition.start();
+                setVoiceSessionState("listening", diveText("micListeningHint"));
+                updateVoiceControls();
+            } catch (error) {
+                stopMicrophoneMeter();
+                const message = error.name === "NotAllowedError"
+                    ? diveText("micDenied")
+                    : diveText("voiceError");
+                setVoiceSessionState("error", message);
+                updateVoiceControls();
+            }
+            return;
+        }
+
+        microphoneMuted = true;
+        if (isListening) recognition.stop();
+        stopMicrophoneMeter();
+        micButton.classList.remove("active");
+        micButton.setAttribute("aria-pressed", "false");
+        isListening = false;
+        setVoiceSessionState("muted", diveText("voiceStateMuted"));
+        updateVoiceControls();
+    });
+
+    voiceStopButton.addEventListener("click", () => {
+        microphoneMuted = false;
+        if (isListening && recognition) recognition.stop();
+        stopMicrophoneMeter();
+        interruptAssistant();
+        micButton.classList.remove("active");
+        micButton.setAttribute("aria-pressed", "false");
+        isListening = false;
+        voiceStatus.textContent = diveText("voiceReady");
+        setVoiceSessionState("idle", diveText("voiceStateReady"));
+        updateVoiceControls();
+    });
+
+    window.DIVEVoiceProvider = Object.freeze({
+        kind: "browser-speech-recognition",
+        start() {
+            if (!microphoneMuted && isListening) return;
+            micButton.click();
+        },
+        stop() {
+            voiceStopButton.click();
+        },
+        mute(value) {
+            const shouldMute = typeof value === "boolean" ? value : !microphoneMuted;
+            if (shouldMute !== microphoneMuted) voiceMuteButton.click();
+        },
+        getState() {
+            return {
+                listening: isListening,
+                muted: microphoneMuted,
+                speaking: Boolean(activeSpeechRequestId),
+                working: Boolean(activeAssistantRequest)
+            };
+        }
     });
 
     function updateLiveVisionButton() {
@@ -1771,6 +1943,8 @@ document.addEventListener("DOMContentLoaded", () => {
         stopLiveVision();
         activeAssistantRequest?.controller.abort();
         if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (recognition && isListening) recognition.stop();
+        isListening = false;
         if (cameraStream) {
             cameraStream.getTracks().forEach((track) => track.stop());
             cameraStream = null;
@@ -1914,6 +2088,7 @@ document.addEventListener("DOMContentLoaded", () => {
         learning: "learning",
         sustainability: "sustainability",
         answer: "answer",
+        working: "working",
         speaking: "voice",
         listening: "voice",
         transcribed: "voice",
@@ -1931,6 +2106,7 @@ document.addEventListener("DOMContentLoaded", () => {
         learning: "graduation-cap",
         sustainability: "leaf",
         answer: "message-square-text",
+        working: "cog",
         speaking: "volume-2",
         listening: "mic",
         transcribed: "mic",
@@ -1951,6 +2127,7 @@ document.addEventListener("DOMContentLoaded", () => {
         learning: "activityLearning",
         sustainability: "activitySustainability",
         answer: "activityAnswer",
+        working: "activityWorking",
         speaking: "activitySpeaking",
         listening: "activityListening",
         transcribed: "activityTranscribed",
@@ -2349,6 +2526,44 @@ document.addEventListener("DOMContentLoaded", () => {
         return record;
     }
 
+    function setVoiceSessionState(state, message) {
+        if (!voiceSessionState || !voiceStateLabel) return;
+        const labels = {
+            idle: "voiceStateReady",
+            listening: "voiceStateListening",
+            thinking: "voiceStateThinking",
+            searching: "voiceStateSearching",
+            working: "voiceStateWorking",
+            speaking: "voiceStateSpeaking",
+            completed: "voiceStateCompleted",
+            error: "voiceStateError",
+            muted: "voiceStateMuted"
+        };
+        const normalizedState = Object.hasOwn(labels, state) ? state : "idle";
+        voiceSessionState.dataset.state = normalizedState;
+        voiceStateLabel.textContent = typeof message === "string" && message.trim()
+            ? message
+            : diveText(labels[normalizedState]);
+        voiceInterface.classList.toggle("is-listening", normalizedState === "listening");
+        voiceInterface.classList.toggle("is-thinking", ["thinking", "working", "searching"].includes(normalizedState));
+        voiceInterface.classList.toggle("is-speaking", normalizedState === "speaking");
+        voiceInterface.classList.toggle("has-error", normalizedState === "error");
+    }
+
+    function updateVoiceControls() {
+        const sessionActive = isListening || microphoneStream !== null || activeAssistantRequest !== null ||
+            activeSpeechRequestId !== null;
+        voiceMuteButton.disabled = !sessionActive;
+        voiceStopButton.disabled = !sessionActive && !isListening;
+        voiceMuteButton.setAttribute("aria-pressed", String(microphoneMuted));
+        voiceMuteButton.classList.toggle("active", microphoneMuted);
+        const muteIcon = voiceMuteButton.querySelector(".button-icon");
+        if (muteIcon) muteIcon.dataset.lucide = microphoneMuted ? "mic-off" : "mic";
+        const muteLabel = diveText(microphoneMuted ? "voiceMicUnmute" : "voiceMicMute");
+        voiceMuteButton.querySelector("span").textContent = muteLabel;
+        voiceMuteButton.setAttribute("aria-label", muteLabel);
+    }
+
     function updateActivity(activity) {
         if (!activity || typeof activity !== "object" ||
             (typeof activity.requestId !== "string" && typeof activity.requestId !== "number") ||
@@ -2362,6 +2577,30 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!record) record = createActivityRecord(requestId);
 
         const phase = activity.phase;
+        const voiceStateByPhase = {
+            listening: "listening",
+            transcribed: "thinking",
+            thinking: "thinking",
+            searching: "searching",
+            working: "working",
+            analyzing: "working",
+            vision: "working",
+            document: "working",
+            chart: "working",
+            coding: "working",
+            learning: "working",
+            sustainability: "working",
+            speaking: "speaking",
+            completed: "completed",
+            error: "error",
+            speech_stopped: "completed"
+        };
+        if (Object.hasOwn(voiceStateByPhase, phase)) {
+            setVoiceSessionState(
+                voiceStateByPhase[phase],
+                typeof activity.message === "string" ? activity.message : undefined
+            );
+        }
         record.iconName = activityIcons[phase] || record.iconName;
         if (phase === "completed" || phase === "error") {
             record.iconName = activityIcons[phase];
@@ -2437,25 +2676,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     function getAssistantEndpoint() {
-        const configuredEndpoint = typeof window.DIVE_CONFIG?.assistantEndpoint === "string"
-            ? window.DIVE_CONFIG.assistantEndpoint
-            : document.querySelector('meta[name="dive-assistant-endpoint"]')?.content;
-        const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-        const endpointValue = configuredEndpoint?.trim() ||
-           (localHost
-    ? "http://localhost:8080/api/assistant"
-    : "https://orange-space-orbit-5gjj7x44q6r63p755-8080.app.github.dev/api/assistant");
-        if (!endpointValue) {
-            return null;
-        }
-
-        const endpoint = new URL(endpointValue, window.location.href);
-        const endpointLocalHost = ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname);
-        if (endpoint.protocol !== "https:" &&
-            !(endpoint.protocol === "http:" && endpointLocalHost)) {
-            throw new Error("The assistant endpoint must use HTTPS.");
-        }
-        return endpoint.href;
+        return window.DIVEBackend.getAssistantUrl();
     }
 
     function getRequestId() {
@@ -2471,6 +2692,7 @@ document.addEventListener("DOMContentLoaded", () => {
         clearConversationButton.disabled = Boolean(
             activeAssistantRequest || activeSpeechRequestId
         );
+        updateVoiceControls();
     }
 
     function interruptAssistant() {
@@ -2573,6 +2795,9 @@ document.addEventListener("DOMContentLoaded", () => {
         temporaryObjectUrls.forEach((url) => URL.revokeObjectURL(url));
         temporaryObjectUrls.clear();
         speechNotice.textContent = "";
+        microphoneMuted = false;
+        setVoiceSessionState("idle", diveText("voiceStateReady"));
+        updateVoiceControls();
     });
 
     function reportAssistantNotice(message, source) {
@@ -3345,6 +3570,26 @@ document.addEventListener("DOMContentLoaded", () => {
     const avatarFallback = document.getElementById("avatarFallback");
     const accountName = document.getElementById("accountName");
     const accountEmail = document.getElementById("accountEmail");
+    const planCard = document.getElementById("planCard");
+    const currentPlanName = document.getElementById("currentPlanName");
+    const planStatusText = document.getElementById("planStatusText");
+    const trialCountdown = document.getElementById("trialCountdown");
+    const trialRemainingDays = document.getElementById("trialRemainingDays");
+    const assistantUsageMeter = document.getElementById("assistantUsageMeter");
+    const assistantUsageText = document.getElementById("assistantUsageText");
+    const taskUsageMeter = document.getElementById("taskUsageMeter");
+    const taskUsageText = document.getElementById("taskUsageText");
+    const taskCard = document.getElementById("taskCard");
+    const taskForm = document.getElementById("taskForm");
+    const taskTitle = document.getElementById("taskTitle");
+    const taskDescription = document.getElementById("taskDescription");
+    const taskKind = document.getElementById("taskKind");
+    const taskSchedule = document.getElementById("taskSchedule");
+    const taskNextRun = document.getElementById("taskNextRun");
+    const taskNextRunLabel = document.getElementById("taskNextRunLabel");
+    const taskStatus = document.getElementById("taskStatus");
+    const taskList = document.getElementById("taskList");
+    const notificationList = document.getElementById("notificationList");
 
     let auth = null;
     let firestore = null;
@@ -3419,6 +3664,35 @@ document.addEventListener("DOMContentLoaded", () => {
         return firestore.collection("users").doc(user.uid);
     }
 
+    function getDiveApiBase() {
+        return resolveDiveBackendBase() || "";
+    }
+
+    async function getAuthenticatedApi(path, options = {}) {
+        if (!activeUser) throw new Error("Sign in to access DIVE account features.");
+        const idToken = await activeUser.getIdToken();
+        const base = getDiveApiBase();
+        if (!base) throw new Error("The DIVE backend endpoint is not configured.");
+        const response = await fetch(`${base}${path}`, {
+            ...options,
+            headers: {
+                Authorization: `Bearer ${idToken}`,
+                ...(options.body ? { "Content-Type": "application/json" } : {}),
+                ...(options.headers || {})
+            }
+        });
+        let payload = null;
+        try {
+            payload = await response.json();
+        } catch {
+            payload = null;
+        }
+        if (!response.ok) {
+            throw new Error(payload?.error?.message || `DIVE request failed (${response.status}).`);
+        }
+        return payload;
+    }
+
     function showAccount(user) {
         authCard.classList.add("hidden");
         accountCard.classList.remove("hidden");
@@ -3428,6 +3702,213 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (user.photoURL) {
             profileAvatar.src = user.photoURL;
+        }
+    }
+
+    function renderPlan(account) {
+        if (!planCard) return;
+        planCard.classList.remove("hidden");
+        const plan = account.plan || "free";
+        const status = account.status || "free";
+        currentPlanName.textContent = plan === "education" ? "Education/Community" : plan;
+        planStatusText.textContent = status === "trialing"
+            ? "Premium introductory trial active"
+            : status === "expired"
+                ? "Premium trial ended; automatically using Free"
+                : status === "paid"
+                    ? "Paid subscription active"
+                    : "Free plan";
+        trialCountdown.classList.toggle("hidden", status !== "trialing");
+        trialRemainingDays.textContent = String(account.remainingDays || 0);
+
+        const entitlements = account.entitlements || {};
+        const usage = account.usage || {};
+        const assistantLimit = entitlements.dailyAssistantRequests || 20;
+        const taskLimit = entitlements.maxActiveTasks || 3;
+        assistantUsageMeter.max = assistantLimit;
+        assistantUsageMeter.value = usage.dailyAssistantRequests || 0;
+        assistantUsageText.textContent =
+            `${usage.dailyAssistantRequests || 0} of ${assistantLimit} assistant requests used today.`;
+        taskUsageMeter.max = taskLimit;
+        taskUsageMeter.value = usage.activeTasks || 0;
+        taskUsageText.textContent =
+            `${usage.activeTasks || 0} of ${taskLimit} active tasks.`;
+    }
+
+    function formatTaskStatus(task) {
+        const labels = {
+            pending: "Pending",
+            running: "Running",
+            completed: "Completed",
+            failed: "Failed",
+            paused: "Paused",
+            cancelled: "Cancelled"
+        };
+        return labels[task.status] || task.status;
+    }
+
+    function renderTasks(tasks) {
+        if (!taskList) return;
+        taskList.replaceChildren();
+        if (!tasks.length) {
+            const empty = document.createElement("p");
+            empty.textContent = "No scheduled tasks yet.";
+            taskList.appendChild(empty);
+            return;
+        }
+
+        tasks.forEach((task) => {
+            const article = document.createElement("article");
+            article.className = "task-item";
+
+            const heading = document.createElement("div");
+            heading.className = "task-item-heading";
+            const title = document.createElement("strong");
+            title.textContent = task.title;
+            const status = document.createElement("span");
+            status.className = `task-status-badge task-status-${task.status}`;
+            status.textContent = formatTaskStatus(task);
+            heading.append(title, status);
+
+            const description = document.createElement("p");
+            description.textContent = task.description;
+            const meta = document.createElement("p");
+            meta.className = "task-meta";
+            meta.textContent = task.nextRunAt
+                ? `Next run: ${new Date(task.nextRunAt).toLocaleString()}`
+                : task.lastRunAt
+                    ? `Last run: ${new Date(task.lastRunAt).toLocaleString()}`
+                    : "No run time";
+
+            const actions = document.createElement("div");
+            actions.className = "task-actions";
+            const actionButtons = [
+                ["pause", "Pause"],
+                ["resume", "Resume"],
+                ["cancel", "Cancel"]
+            ];
+            actionButtons.forEach(([action, label]) => {
+                const allowed = action === "pause"
+                    ? ["pending", "running"].includes(task.status)
+                    : action === "resume"
+                        ? task.status === "paused"
+                        : ["pending", "paused", "running", "failed"].includes(task.status);
+                if (!allowed) return;
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "profile-secondary-button";
+                button.textContent = label;
+                button.addEventListener("click", () => {
+                    void runTaskAction(task.id, action);
+                });
+                actions.appendChild(button);
+            });
+            if (["pending", "paused"].includes(task.status)) {
+                const edit = document.createElement("button");
+                edit.type = "button";
+                edit.className = "profile-secondary-button";
+                edit.textContent = "Edit";
+                edit.addEventListener("click", () => {
+                    void editTask(task);
+                });
+                actions.appendChild(edit);
+            }
+
+            article.append(heading, description, meta, actions);
+            taskList.appendChild(article);
+        });
+        renderLucideIcons();
+    }
+
+    function renderNotifications(notifications) {
+        if (!notificationList) return;
+        notificationList.replaceChildren();
+        if (!notifications.length) {
+            const empty = document.createElement("p");
+            empty.textContent = "No notifications yet.";
+            notificationList.appendChild(empty);
+            return;
+        }
+        notifications.forEach((notification) => {
+            const article = document.createElement("article");
+            article.className = "notification-item";
+            const title = document.createElement("strong");
+            title.textContent = notification.title || "DIVE update";
+            const message = document.createElement("p");
+            message.textContent = notification.message || "";
+            article.append(title, message);
+            if (notification.read !== true) {
+                const markRead = document.createElement("button");
+                markRead.type = "button";
+                markRead.className = "profile-secondary-button";
+                markRead.textContent = "Mark read";
+                markRead.addEventListener("click", () => {
+                    void markNotificationRead(notification.id);
+                });
+                article.appendChild(markRead);
+            }
+            notificationList.appendChild(article);
+        });
+    }
+
+    async function markNotificationRead(notificationId) {
+        try {
+            await getAuthenticatedApi(
+                `/api/account/notifications/${encodeURIComponent(notificationId)}/read`,
+                { method: "PATCH", body: JSON.stringify({}) }
+            );
+            await loadAccountState();
+        } catch (error) {
+            setProfileStatus("Could not update notification: " + error.message, true);
+        }
+    }
+
+    async function loadAccountState() {
+        const accountPayload = await getAuthenticatedApi("/api/account");
+        renderPlan(accountPayload.account);
+        const notificationPayload = await getAuthenticatedApi("/api/account/notifications");
+        renderNotifications(notificationPayload.notifications || []);
+        const taskPayload = await getAuthenticatedApi("/api/tasks");
+        renderTasks(taskPayload.tasks || []);
+        if (taskCard) taskCard.classList.remove("hidden");
+    }
+
+    async function runTaskAction(taskId, action) {
+        try {
+            taskStatus.textContent = `Updating task…`;
+            await getAuthenticatedApi(`/api/tasks/${encodeURIComponent(taskId)}/action`, {
+                method: "POST",
+                body: JSON.stringify({ action })
+            });
+            taskStatus.textContent = `Task ${action}d successfully.`;
+            await loadAccountState();
+        } catch (error) {
+            taskStatus.textContent = error.message;
+            taskStatus.classList.add("error");
+        }
+    }
+
+    async function editTask(task) {
+        const title = window.prompt("Task title", task.title);
+        if (title === null) return;
+        const description = window.prompt("Task instructions", task.description);
+        if (description === null) return;
+        try {
+            taskStatus.textContent = "Saving task…";
+            await getAuthenticatedApi(`/api/tasks/${encodeURIComponent(task.id)}`, {
+                method: "PATCH",
+                body: JSON.stringify({
+                    title,
+                    description,
+                    kind: task.kind,
+                    schedule: task.schedule
+                })
+            });
+            taskStatus.textContent = "Task updated.";
+            await loadAccountState();
+        } catch (error) {
+            taskStatus.textContent = error.message;
+            taskStatus.classList.add("error");
         }
     }
 
@@ -3487,6 +3968,14 @@ document.addEventListener("DOMContentLoaded", () => {
         cacheDisplayName(displayName.value);
         showAccount(user);
         setProfileStatus("Signed in. Your profile is saved to your private account.");
+        try {
+            await loadAccountState();
+        } catch (error) {
+            setProfileStatus(
+                "Signed in, but account plan and task services could not be loaded: " + error.message,
+                true
+            );
+        }
     }
 
     if (hasFirebaseConfig() && window.firebase?.auth && window.firebase?.firestore) {
@@ -3505,6 +3994,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         setPermissionSettings(getDivePermissionPreferences());
                         authCard.classList.remove("hidden");
                         accountCard.classList.add("hidden");
+                        planCard?.classList.add("hidden");
+                        taskCard?.classList.add("hidden");
                         setProfileStatus("Sign in to save your profile and preferences.");
                         return;
                     }
@@ -3529,6 +4020,50 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
         canUseFirebase();
     }
+
+    function syncTaskScheduleFields() {
+        const needsTime = ["once", "daily", "weekly"].includes(taskSchedule?.value);
+        taskNextRun?.classList.toggle("hidden", !needsTime);
+        taskNextRunLabel?.classList.toggle("hidden", !needsTime);
+        if (needsTime && taskNextRun && !taskNextRun.value) {
+            const next = new Date(Date.now() + 15 * 60_000);
+            const local = new Date(next.getTime() - next.getTimezoneOffset() * 60_000);
+            taskNextRun.value = local.toISOString().slice(0, 16);
+        }
+    }
+    taskSchedule?.addEventListener("change", syncTaskScheduleFields);
+    syncTaskScheduleFields();
+
+    taskForm?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!activeUser) return;
+        try {
+            taskStatus.classList.remove("error");
+            taskStatus.textContent = "Creating task…";
+            const scheduleType = taskSchedule.value;
+            const schedule = { type: scheduleType };
+            if (["once", "daily", "weekly"].includes(scheduleType)) {
+                if (!taskNextRun.value) throw new Error("Choose a next run time.");
+                schedule.nextRunAt = new Date(taskNextRun.value).toISOString();
+            }
+            await getAuthenticatedApi("/api/tasks", {
+                method: "POST",
+                body: JSON.stringify({
+                    title: taskTitle.value,
+                    description: taskDescription.value,
+                    kind: taskKind.value,
+                    schedule
+                })
+            });
+            taskStatus.textContent = "Task created and scheduled.";
+            taskForm.reset();
+            syncTaskScheduleFields();
+            await loadAccountState();
+        } catch (error) {
+            taskStatus.textContent = error.message;
+            taskStatus.classList.add("error");
+        }
+    });
 
     googleSignInButton.addEventListener("click", async () => {
         if (!canUseFirebase()) return;

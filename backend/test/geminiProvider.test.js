@@ -88,6 +88,32 @@ test("Gemini intent classification is schema constrained and uses the server API
     assert.equal(JSON.parse(requestOptions.body).tools, undefined);
 });
 
+test("Gemini provider rejects incomplete and blocked candidate finishes", async () => {
+    const incomplete = new GeminiProvider({
+        apiKey: "test-api-key",
+        fetchImpl: async () => sseResponse([
+            { candidates: [{ content: { parts: [{ text: "Partial answer" }] }, finishReason: "MAX_TOKENS" }] }
+        ])
+    });
+    await assert.rejects(async () => {
+        for await (const _item of incomplete.stream({ contents: [] })) {
+            // Drain stream.
+        }
+    }, { code: "AI_INCOMPLETE_RESPONSE" });
+
+    const blocked = new GeminiProvider({
+        apiKey: "test-api-key",
+        fetchImpl: async () => sseResponse([
+            { candidates: [{ content: { parts: [{ text: "Blocked" }] }, finishReason: "SAFETY" }] }
+        ])
+    });
+    await assert.rejects(async () => {
+        for await (const _item of blocked.stream({ contents: [] })) {
+            // Drain stream.
+        }
+    }, { code: "AI_REQUEST_BLOCKED" });
+});
+
 test("Gemini provider reports missing configuration without contacting the provider", async () => {
     const provider = new GeminiProvider({ apiKey: "" });
 
