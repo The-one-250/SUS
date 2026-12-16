@@ -63,11 +63,30 @@ function readEnabledCapabilities(value) {
     return [...new Set(capabilities)];
 }
 
+function parseDiveBaseUrl(value, nodeEnv) {
+    if (!value) return undefined;
+    let url;
+    try { url = new URL(value); } catch { throw new Error("DIVE_API_BASE_URL must be a valid URL."); }
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (url.username || url.password || url.search || url.hash ||
+        !["http:", "https:"].includes(url.protocol) ||
+        (url.protocol === "http:" && (!local || nodeEnv === "production"))) {
+        throw new Error("DIVE_API_BASE_URL must use HTTPS (HTTP is allowed only for local development).");
+    }
+    return url.toString().replace(/\/$/, "");
+}
+
 export function loadConfig(env = process.env) {
     const nodeEnv = env.NODE_ENV || "development";
     const port = Number(env.PORT || 8080);
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
         throw new Error("PORT must be an integer between 1 and 65535.");
+    }
+
+    const diveApiBaseUrl = parseDiveBaseUrl(env.DIVE_API_BASE_URL?.trim(), nodeEnv);
+    const diveApiKey = env.DIVE_API_KEY?.trim() || undefined;
+    if (Boolean(diveApiBaseUrl) !== Boolean(diveApiKey)) {
+        throw new Error("DIVE_API_BASE_URL and DIVE_API_KEY must be configured together.");
     }
 
     const geminiModel = env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
@@ -83,6 +102,9 @@ export function loadConfig(env = process.env) {
         geminiApiKey: env.GEMINI_API_KEY?.trim() || undefined,
         geminiModel,
         geminiTimeoutMs: readInteger(env, "GEMINI_TIMEOUT_MS", 90_000, 5_000, 180_000),
+        diveApiBaseUrl,
+        diveApiKey,
+        diveTimeoutMs: readInteger(env, "DIVE_API_TIMEOUT_MS", 20_000, 1_000, 120_000),
         enabledAiCapabilities: readEnabledCapabilities(env.ENABLED_AI_CAPABILITIES),
         assistantRateLimitWindowMs: readInteger(
             env, "ASSISTANT_RATE_LIMIT_WINDOW_MS", 60_000, 1_000, 86_400_000

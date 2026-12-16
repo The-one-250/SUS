@@ -1062,6 +1062,35 @@ window.DIVEBackend = Object.freeze({
     getAssistantUrl() {
         const base = resolveDiveBackendBase();
         return base ? `${base}/api/assistant` : null;
+    },
+    async requestDive(path, { method = "GET", body, signal } = {}) {
+        if (typeof path !== "string" || !path.startsWith("/")) {
+            throw new Error("A DIVE API path is required.");
+        }
+        if (!["GET", "POST"].includes(method)) {
+            throw new Error("Unsupported DIVE request method.");
+        }
+        const base = resolveDiveBackendBase();
+        if (!base) throw new Error("The SUS backend endpoint is not configured.");
+        const idToken = await getAssistantIdToken();
+        const response = await fetch(`${base}/api/dive${path}`, {
+            method,
+            headers: {
+                Authorization: `Bearer ${idToken}`,
+                ...(body !== undefined ? { "Content-Type": "application/json" } : {})
+            },
+            ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+            ...(signal ? { signal } : {})
+        });
+        const contentType = response.headers.get("content-type") || "";
+        const payload = contentType.includes("application/json")
+            ? await response.json()
+            : response;
+        if (!response.ok) {
+            throw new Error(payload?.error?.message || payload?.detail ||
+                `DIVE request failed (${response.status}).`);
+        }
+        return payload;
     }
 });
 
