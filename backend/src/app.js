@@ -4,6 +4,7 @@ import express from "express";
 import helmet from "helmet";
 import { AppError, errorHandler, notFoundHandler } from "./errors.js";
 import { createAssistantRouter } from "./routes/assistant.js";
+import { createDiveRouter } from "./routes/dive.js";
 import { createAccountRouter } from "./routes/account.js";
 import { createTaskRouter } from "./routes/tasks.js";
 
@@ -50,6 +51,7 @@ export function createApp({
         assistantProvider,
         entitlementService
     }));
+    app.use("/api/dive", createDiveRouter({ config, verifyIdToken }));
     app.use("/api/account", createAccountRouter({
         config,
         verifyIdToken,
