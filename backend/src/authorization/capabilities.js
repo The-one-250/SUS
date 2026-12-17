@@ -11,6 +11,7 @@ export const AI_CAPABILITIES = Object.freeze([
     "translation",
     "learning",
     "sustainability",
+    "projectPlanning",
     "memory"
 ]);
 

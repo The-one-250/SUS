@@ -8,10 +8,10 @@ const taskCapabilities = [
     "documents",
     "dataAnalysis",
     "coding",
-    "Image generation",
     "translation",
     "learning",
-    "sustainability"
+    "sustainability",
+    "projectPlanning"
 ];
 
 function extractSources(candidate) {
@@ -75,7 +75,7 @@ export class GeminiProvider {
                 body: JSON.stringify({
                     systemInstruction: {
                         parts: [{
-                            text: "Classify the user's task for DIVE. Return only the schema-constrained capability. Choose research for requests needing current facts or sources; coding, translation, learning, or sustainability when relevant; dataAnalysis only for requests involving actual data or calculations; otherwise chat. No file or image is attached to this classification request, so do not select vision or documents. Do not execute tasks or use tools."
+                            text: "Classify the user's task for DIVE. Return only the schema-constrained capability. Choose research for requests needing current facts or sources; coding, translation, learning, or sustainability when relevant; projectPlanning when the user asks for a plan or solution to an environmental or community problem; dataAnalysis only for requests involving actual data or calculations; otherwise chat. No file or image is attached to this classification request, so do not select vision or documents. Do not execute tasks or use tools."
                         }]
                     },
                     contents: [{

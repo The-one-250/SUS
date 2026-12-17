@@ -749,6 +749,7 @@ const DIVE_UI_EXTRA_TRANSLATIONS = {
         statusUnavailable: "AI unavailable",
         themeMidnight: "Midnight", themeWarm: "Warm", themeSystem: "System",
         activityCloseWorkspace: "Close", interruptAction: "Stop current task",
+        projectPlanTitle: "Sustainability project plan",
         cameraAnalyze: "Analyze current frame", assistantUnavailable: "AI service is not configured. Nothing was sent.",
         assistantConnecting: "Sending request to the AI service…",
         switchToChat: "Switch to Chat",
@@ -2346,6 +2347,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 appendText(block, "p", section.text);
                 parent.appendChild(block);
             });
+        }
+
+        if (Array.isArray(result.projectPlan) && result.projectPlan.length) {
+            const plan = document.createElement("section");
+            plan.className = "activity-project-plan";
+            appendText(plan, "h4", diveText("projectPlanTitle"));
+            result.projectPlan.forEach((section) => {
+                if (!section || typeof section !== "object") return;
+                const block = document.createElement("section");
+                block.className = "activity-answer-section";
+                appendText(block, "h4", section.heading);
+                appendText(block, "p", section.body);
+                plan.appendChild(block);
+            });
+            parent.appendChild(plan);
         }
 
         if (Array.isArray(result.findings) && result.findings.length) {

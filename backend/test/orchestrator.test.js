@@ -69,18 +69,10 @@ test("CSV analysis requires both file and data-analysis authorization", () => {
     ]);
 });
 
-test("vision requests without an actual image and unsupported office files fail explicitly", () => {
+test("vision requests without an actual image fail explicitly", () => {
     assert.throws(
         () => createAssistantPlan({ message: "Analyze this image.", source: "camera" }),
         { code: "VISION_IMAGE_REQUIRED" }
-    );
-    assert.throws(
-        () => createAssistantPlan(
-            { message: "Summarize the document.", source: "chat" },
-            { mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                buffer: Buffer.from("document") }
-        ),
-        { code: "UNSUPPORTED_FILE_TYPE" }
     );
 });
 

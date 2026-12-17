@@ -4,6 +4,7 @@ import multer from "multer";
 import { z } from "zod";
 import { AppError } from "../errors.js";
 import { analyzeCsv } from "../ai/dataAnalysis.js";
+import { extractDocument, summarizeSpreadsheet } from "../ai/documentExtract.js";
 import { createAssistantPlan, createGeminiContents } from "../ai/orchestrator.js";
 import { authorizeCapability as defaultAuthorizeCapability } from "../authorization/capabilities.js";
 import { createRequireFirebaseAuth } from "../middleware/auth.js";
@@ -22,7 +23,7 @@ const requestSchema = z.object({
     capability: z.enum([
         "auto", "conversation", "chat", "voice", "research", "vision",
         "document", "documents", "analysis", "chart", "coding", "translation",
-        "learning", "sustainability", "answer"
+        "learning", "sustainability", "answer", "projectPlanning", "project"
     ]).optional(),
     source: z.enum(["chat", "voice", "research", "camera"]).optional(),
     locale: z.string().min(2).max(35).optional(),
@@ -85,6 +86,46 @@ function extractCodeBlock(text) {
     };
 }
 
+const PROJECT_PLAN_SECTIONS = Object.freeze([
+    "Problem Identification",
+    "Root Causes",
+    "Affected Communities and Ecosystems",
+    "Proposed Solution",
+    "Required Resources",
+    "Implementation Process",
+    "Potential Challenges",
+    "Expected Environmental Impact",
+    "Measuring Success",
+    "Opportunities for Improvement"
+]);
+
+function parseProjectPlanSections(text) {
+    const sections = [];
+    const headingPattern = /^#{0,4}\s*\*{0,2}(Problem Identification|Root Causes|Affected Communities and Ecosystems|Proposed Solution|Required Resources|Implementation Process|Potential Challenges|Expected Environmental Impact|Measuring Success|Opportunities for Improvement)\*{0,2}\s*:?\s*$/i;
+    const lines = text.split(/\r?\n/);
+    let current = null;
+    for (const line of lines) {
+        const match = line.match(headingPattern);
+        if (match) {
+            if (current) sections.push(current);
+            current = {
+                heading: PROJECT_PLAN_SECTIONS.find((section) =>
+                    section.toLowerCase() === match[1].toLowerCase()
+                ),
+                body: ""
+            };
+        } else if (current) {
+            current.body += `${line}\n`;
+        }
+    }
+    if (current) sections.push(current);
+    return sections.length >= 3
+        ? sections
+            .map((section) => ({ heading: section.heading, body: section.body.trim() }))
+            .filter((section) => section.body)
+        : null;
+}
+
 export function createAssistantRouter({
     config,
     verifyIdToken,
@@ -135,6 +176,7 @@ export function createAssistantRouter({
 
             let plan;
             let csvAnalysis = null;
+            let extractedDocument = null;
             try {
                 const canClassifyWithModel = !req.file &&
                     !["research", "camera"].includes(req.assistantRequest.source);
@@ -167,8 +209,17 @@ export function createAssistantRouter({
                     await authorize(requirement);
                 }
 
+                if (
+                    req.file?.mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+                    req.file?.mimetype === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+                    req.file?.mimetype === "application/vnd.ms-excel"
+                ) {
+                    extractedDocument = await extractDocument(req.file);
+                }
                 if (req.file?.mimetype === "text/csv") {
                     csvAnalysis = analyzeCsv(req.file.buffer);
+                } else if (extractedDocument?.kind === "spreadsheet") {
+                    csvAnalysis = summarizeSpreadsheet(req.file.buffer, extractedDocument.formatLabel);
                 }
                 if (entitlementService) {
                     await entitlementService.consumeAssistantUsage({ uid: req.auth.uid });
@@ -216,7 +267,7 @@ export function createAssistantRouter({
                 });
 
                 for await (const item of assistantProvider.stream({
-                    contents: createGeminiContents(req.assistantRequest, req.file),
+                    contents: createGeminiContents(req.assistantRequest, req.file, extractedDocument),
                     systemInstruction: plan.systemInstruction,
                     useGoogleSearch: plan.useGoogleSearch,
                     signal: abortController.signal
@@ -243,7 +294,8 @@ export function createAssistantRouter({
 
                 if (abortController.signal.aborted) return;
                 if (csvAnalysis) {
-                    const computedSummary = `\n\nComputed from the attached CSV:\n${csvAnalysis.findings.join("\n")}`;
+                    const sourceLabel = extractedDocument?.formatLabel || "CSV";
+                    const computedSummary = `\n\nComputed from the attached ${sourceLabel} data:\n${csvAnalysis.findings.join("\n")}`;
                     responseText += computedSummary;
                     await send({ type: "delta", text: computedSummary });
                 }
@@ -257,6 +309,9 @@ export function createAssistantRouter({
                 const codeBlock = plan.capability === "coding"
                     ? extractCodeBlock(responseText)
                     : null;
+                const projectPlan = plan.capability === "projectPlanning"
+                    ? parseProjectPlanSections(responseText)
+                    : null;
                 await send({
                     type: "result",
                     capability: plan.capability,
@@ -265,6 +320,7 @@ export function createAssistantRouter({
                         text: responseText,
                         ...(csvAnalysis || {}),
                         ...(codeBlock || {}),
+                        ...(projectPlan ? { projectPlan } : {}),
                         ...(sources.length ? { sources } : {})
                     }
                 });

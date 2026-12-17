@@ -1,4 +1,5 @@
 import { AppError } from "../errors.js";
+import { extractDocument } from "./documentExtract.js";
 
 const intents = [
     {
@@ -30,6 +31,11 @@ const intents = [
         capability: "dataAnalysis",
         workspace: "analysis",
         pattern: /\b(analy[sz]e|analysis|chart|graph|statistics|dataset|spreadsheet|calculate|trend|compare these numbers)\b/i
+    },
+    {
+        capability: "projectPlanning",
+        workspace: "project",
+        pattern: /\b(project plan|solution plan|implementation plan|action plan|business plan|propose a solution|design a solution|plan a project|step[- ]by[- ]step plan|launch an initiative)\b/i
     }
 ];
 
@@ -42,7 +48,8 @@ const workspaceByCapability = Object.freeze({
     coding: "coding",
     translation: "translation",
     learning: "learning",
-    sustainability: "sustainability"
+    sustainability: "sustainability",
+    projectPlanning: "project"
 });
 
 const capabilityInstructions = Object.freeze({
@@ -54,7 +61,8 @@ const capabilityInstructions = Object.freeze({
     coding: "Provide clear code and engineering explanations. Do not claim that code was executed or tested unless it actually was.",
     translation: "Translate or answer in the language requested by the user.",
     learning: "Teach in clear steps and adapt the explanation to the user's level.",
-    sustainability: "Prioritize practical, evidence-aware sustainability, climate, and environmental solutions."
+    sustainability: "Prioritize practical, evidence-aware sustainability, climate, and environmental solutions.",
+    projectPlanning: "Develop a structured sustainability project plan. Organize the response with these sections in order, using exactly these headings: Problem Identification; Root Causes; Affected Communities and Ecosystems; Proposed Solution; Required Resources; Implementation Process; Potential Challenges; Expected Environmental Impact; Measuring Success; Opportunities for Improvement. Keep every section grounded in the information the user supplied and in generally established knowledge; never invent statistics, case-study results, or citations. If key information is missing, say what to find out instead of inventing it. Recommendations must be realistic and adapted to the user's context and stated resources."
 });
 
 function validateFile(file) {
@@ -66,13 +74,16 @@ function validateFile(file) {
         "image/gif",
         "application/pdf",
         "text/plain",
-        "text/csv"
+        "text/csv",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-excel"
     ]);
     if (!supportedTypes.has(file.mimetype)) {
         throw new AppError(
             415,
             "UNSUPPORTED_FILE_TYPE",
-            "This file type is not supported yet. Use an image, PDF, plain text, or CSV file."
+            "This file type is not supported yet. Use an image, PDF, plain text, CSV, DOCX, or XLSX file."
         );
     }
     if ((file.mimetype === "text/plain" || file.mimetype === "text/csv") &&
@@ -87,7 +98,11 @@ function validateFile(file) {
 
 function selectCapability(request, file) {
     if (file?.mimetype.startsWith("image/")) return "vision";
-    if (file?.mimetype === "text/csv") return "dataAnalysis";
+    if (
+        file?.mimetype === "text/csv" ||
+        file?.mimetype === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+        file?.mimetype === "application/vnd.ms-excel"
+    ) return "dataAnalysis";
     if (file) return "documents";
     if (request.source === "camera") return "vision";
     if (request.source === "research") return "research";
@@ -95,7 +110,7 @@ function selectCapability(request, file) {
     return intents.find((intent) => intent.pattern.test(request.message))?.capability || "chat";
 }
 
-function createContents(request, file) {
+function createContents(request, file, extractedDocument = null) {
     const messages = Array.isArray(request.messages)
         ? request.messages.filter((entry) => entry.content.trim())
         : [];
@@ -121,6 +136,10 @@ function createContents(request, file) {
         currentUserMessage.parts.push({
             text: `\n\nAttached file content (${file.mimetype}):\n${file.buffer.toString("utf8")}`
         });
+    } else if (extractedDocument) {
+        currentUserMessage.parts.push({
+            text: `\n\nAttached file content (${extractedDocument.formatLabel} converted to ${extractedDocument.mimeType}):\n${extractedDocument.text}`
+        });
     } else {
         currentUserMessage.parts.push({
             inlineData: {
@@ -132,7 +151,7 @@ function createContents(request, file) {
     return contents;
 }
 
-export function createAssistantPlan(request, file, inferredCapability) {
+export function createAssistantPlan(request, file, inferredCapability, extractedDocument = null) {
     validateFile(file);
     const capability = inferredCapability || selectCapability(request, file);
     if (!Object.hasOwn(workspaceByCapability, capability)) {
@@ -199,6 +218,6 @@ systemInstruction: [
     });
 }
 
-export function createGeminiContents(request, file) {
-    return createContents(request, file);
+export function createGeminiContents(request, file, extractedDocument = null) {
+    return createContents(request, file, extractedDocument);
 }
